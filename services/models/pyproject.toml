@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "atc-models"
+version = "0.1.0"
+description = "Unified model gateway for the air-traffic workbench: one menu, one call format, one error format"
+requires-python = ">=3.11"
+dependencies = ["pydantic>=2.8,<3"]
+readme = "README.md"
+
+[project.scripts]
+atc-models = "atc_models.__main__:main"
+
+[tool.setuptools.packages.find]
+include = ["atc_models*"]

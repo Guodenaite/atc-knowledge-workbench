@@ -1,0 +1,48 @@
+{
+  "schema_version": "0.1",
+  "owner": "4 号 · 统一模型网关（services/models）",
+  "base_url": "http://127.0.0.1:8766",
+  "list_models": {
+    "method": "GET",
+    "path": "/v1/models",
+    "response": {
+      "models": [
+        { "id": "qwen-plus", "label": "通义千问（云端）", "kind": "cloud", "status": "available" },
+        { "id": "deepseek-chat", "label": "DeepSeek（云端）", "kind": "cloud", "status": "missing_key" },
+        { "id": "qwen3-14b", "label": "Qwen3-14B 原版", "kind": "local", "status": "available" },
+        { "id": "qwen3-14b-atc-sft", "label": "Qwen3-14B 空管微调版", "kind": "sft", "status": "unreachable" },
+        { "id": "mock", "label": "模拟模型（联调用）", "kind": "mock", "status": "available" }
+      ]
+    }
+  },
+  "chat": {
+    "method": "POST",
+    "path": "/v1/chat",
+    "request": {
+      "model": "deepseek-chat",
+      "messages": [
+        { "role": "system", "content": "依据给出的条款原文分项回答，每个结论标注证据编号。" },
+        { "role": "user", "content": "空中交通服务分哪几类？\n[KGZ-2022-005-001] ……第五条原文……" }
+      ],
+      "temperature": 0.2,
+      "max_tokens": 1024
+    },
+    "response": {
+      "call_id": "3f9c1a2b7d4e",
+      "actual_model": "deepseek-chat",
+      "content": "空中交通服务包括空中交通管制服务、飞行情报服务和告警服务 [KGZ-2022-005-001]。",
+      "latency_ms": 1830,
+      "usage": { "prompt_tokens": 412, "completion_tokens": 58 }
+    }
+  },
+  "session_fields": {
+    "selected_model": "deepseek-chat",
+    "actual_model": "deepseek-chat"
+  },
+  "errors": [
+    { "http_status": 404, "response": { "error": { "code": "model_not_found", "message": "模型清单中没有 gpt-x", "issues": [] } } },
+    { "http_status": 503, "response": { "error": { "code": "missing_key", "message": "DeepSeek（云端） 未配置密钥（环境变量 DEEPSEEK_API_KEY）", "issues": [] } } },
+    { "http_status": 503, "response": { "error": { "code": "unavailable", "message": "无法连接 Qwen3-14B 原版（http://127.0.0.1:8000/v1）", "issues": [] } } },
+    { "http_status": 504, "response": { "error": { "code": "upstream_timeout", "message": "Qwen3-14B 原版 超过 180 秒未响应", "issues": [] } } }
+  ]
+}
