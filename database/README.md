@@ -1,116 +1,142 @@
 # 空管知识库对接接口 v1
 
-知识库提供导入校验、候选证据检索、版本查询、原文回查和条款关系查询。Python 模块和 HTTP 使用同一份字段定义、查询语义与错误码。
+1 号提供经过核查的法规资料，2 号整理成可查询的 SQLite 快照。样本标注、问答引用、原文侧栏和图谱连线都用 `snapshot_id` 与 `evidence_id` 回查同一条证据。7 号用固定快照复跑两套检索。
 
-## 交接入口
+[HTTP OpenAPI](contracts/openapi.json) · [资料包 JSON Schema](contracts/source-bundle.schema.json) · [1 号样例及证据编号表](examples/role1_a/README.md)
 
-| 调用方 | 交接面 | 交付方式 |
+## 三天交接怎么走
+
+| 阶段 | 交付与接收 | 怎样验收 |
 | --- | --- | --- |
-| 1 号资料组 | 文件、版本、条款、原文证据和审核后的关系 | [资料包 JSON Schema](contracts/source-bundle.schema.json)、[A 阶段对接样例](examples/role1_a/README.md)、校验与导入命令 |
-| 3 号样本组 | 在指定快照中按证据编号查原文 | `KnowledgeBase.evidence()` 或 HTTP 证据接口 |
-| 5 号 Agent | 查候选、查版本、取原文、查关联关系 | [OpenAPI](contracts/openapi.json) 或下文 Python 接口 |
-| 7 号评测 | 固定快照、模式、查询和候选上限 | 查询快照摘要、传入预期 SHA-256、调用两个检索模式 |
+| **A–B 建库和首批移交** | 1 号交首批带版本与位置的原文并与 2 号确定编号。2 号交证据编号表、SQLite 快照和复跑命令给 3、5、7 号。 | 3 号能凭任一证据编号取回对应版本、原文和位置，并把编号用于样本标注。 |
+| **C 查证工具联调** | 2 号给 5 号搜索、查版本、查关系和取原文入口。5、6 号用关系上的支撑证据编号接通原文按钮和图谱连线。 | 5 号能沿条款关系补查，6 号能从回答引用或连线打开相同证据。 |
+| **D 冻结与对照** | 2 号给 7 号审核后的知识库快照、内容摘要和两种检索入口。 | 7 号用同一题、同一份原文和相同候选上限独立复跑，核对可答子问的证据覆盖和错版本。 |
+| **E–F 候选版与终测** | 2 号根据复现记录修复查询或数据缺陷。涉及编号或数据变更时，交新快照和受影响编号清单。 | 接收方按原复现步骤复验并回报结果。 |
 
-## 资料包与快照
+## 先跑通 1 号样例
 
-资料包是 UTF-8 JSON，`schema_version` 为 `"1.0"`。`dataset_kind` 使用 `sample` 或 `official`，由资料方提供。
+`atc-role1-a-v1` 来自 1 号 A 阶段工作簿，含两份法规、五条证据和五条有向主题关联。仓库已附这份联调快照及其资料包。 [样例来源与核查说明](examples/role1_a/README.md)
 
-| 记录 | 关键字段和引用 |
-| --- | --- |
-| `documents` | `document_id`、题名、别名 |
-| `versions` | `version_id` 引用文件，包含版本名、发布机关、公布日期、生效日期、核查日期及来源链接 |
-| `clauses` | `clause_id` 引用具体版本，包含原始条号、适用对象、条件与例外 |
-| `evidence` | `evidence_id` 引用条款，保留原文字面和 `locator`。每条收录条款至少有一份证据，可以分别保留多个段落 |
-| `relations` | `relation_id`、起止条款编号、关系类型和至少一个支撑证据编号。关系来自已审核记录 |
-| `synonyms` | 可选。每条映射由一个查询词和一个扩展词组成，仅结构化检索使用 |
-
-编号区分大小写，使用 Schema 定义的路径安全字符。文件、版本、条款和证据各自编号。**不同版本的同一条号有不同的证据编号**。引用时保存 `snapshot_id` 和 `evidence_id`，需要核对数据内容时同时保存 `content_sha256`。原文保留原始空格与换行。`locator.page` 是从 1 起的页码，HTML 或按款定位的记录可填 `locator.paragraph`，两者至少填一个。未知的日期和业务字段使用 `null`。
-
-校验错误包含 JSON Pointer、错误码和原因，例如 `/relations/0/evidence_ids/0`。导入在 SQLite 事务内创建整份快照。同一编号、同一内容可重复导入并获得相同摘要。同一编号提交不同内容会报 `snapshot_conflict`。摘要由校验后的 JSON 按键排序并以紧凑 UTF-8 编码计算 SHA-256，数组顺序保留。资料真实性和适用性由 1 号审核。
-
-## 启动和调用
-
-需要 Python 3.11 或更新版本，以及 Pydantic 2。可以在本目录运行，也可用 `python -m pip install .` 安装到团队后端的 Python 环境。默认服务地址为 `127.0.0.1:8765`。
+在本接口目录运行，需要 Python 3.11 或更新版本与 Pydantic 2。安装到团队环境时可用 `python -m pip install .`。
 
 ```powershell
 python -B -m examples.role1_a.replay
 python -B -m atc_kb serve --db examples/role1_a/catalog.sqlite3
 ```
 
-本机若使用 Codex 随附的运行时，可在以上命令里用 `& $kbPython` 调用它。
+第一条命令复跑检索、版本、原文与关系查询。第二条命令在 `127.0.0.1:8765` 启动 HTTP 服务，保留该窗口，在另一个 PowerShell 窗口执行下文的请求。本机使用 Codex 随附 Python 时，可用 `& "$env:USERPROFILE\.cache\codex-runtimes\codex-primary-runtime\dependencies\python\python.exe"` 替换命令开头的 `python`。
+
+## A–B 资料怎么导入和编号
+
+资料包使用 UTF-8 JSON，`schema_version` 为 `"1.0"`。联调数据用 `sample`，经资料组确认的正式资料用 `official`。
+
+| 资料记录 | 编号与内容 |
+| --- | --- |
+| `documents` | `document_id` 标识文件，如 `MHL`，记录题名和检索别名。 |
+| `versions` | `version_id` 标识该文件的具体版本，如 `MHL-2025`。记录发布机关、版本名、公布日期、生效日期、核查日期和 `source_url`。 |
+| `clauses` | `clause_id` 定位该版本下的条款，如 `MHL-2025-262`。记录条号、适用对象、前置条件和例外。 |
+| `evidence` | `evidence_id` 定位可引用的原文，如 `MHL-2025-262-001`。每条收录条款至少有一份证据，可以按段分别编号。 |
+| `relations` | 记录已审核关系的编号、类型、起止 `clause_id` 和至少一个支撑 `evidence_id`。 |
+| `synonyms` | 可选的查询词扩展表，供结构化检索使用。 |
+
+**同一文件跨版本的同一条号使用不同的证据编号。** 首批沿用 1 号表中的「文件缩写－版本年份－条款号－证据序号」。编号区分大小写。`locator` 至少给出从 1 起的 `page` 或能定位原文的 `paragraph`。原文保留源表字串，未知日期和业务字段填 `null`。
+
+以下命令用同一份资料包重建样例库。把路径换成 1 号审核后的资料包和相应数据库，即可用于正式入库。
 
 ```powershell
-$kbPython = "$env:USERPROFILE\.cache\codex-runtimes\codex-primary-runtime\dependencies\python\python.exe"
+python -B -m atc_kb validate examples/role1_a/source-bundle.json
+python -B -m atc_kb import examples/role1_a/source-bundle.json --db role1-a-rebuilt.sqlite3
 ```
 
-### HTTP
+校验失败时给出字段路径和原因，例如 `/relations/0/evidence_ids/0`。资料包按事务导入，成功后得到整库 `snapshot_id` 和内容摘要 `content_sha256`。同编号、同内容可重复导入。同编号换内容会报 `snapshot_conflict`，修订资料时使用新的快照编号。摘要按校验后 JSON 的紧凑 UTF-8 编码计算 SHA-256，对象的键排序，数组保留顺序。 [输入字段定义](contracts/source-bundle.schema.json)
 
-下表路径均以 `/v1/snapshots/{snapshot_id}` 开头。查快照直接返回摘要。其余成功返回统一为 `{"snapshot": {...}, "data": ...}`。`GET /openapi.json` 可读取与运行代码同源的接口定义。
+## C 怎么查证和回到原文
 
-| 方法和相对路径 | 请求 | `data` |
+先明确本次使用的 `snapshot_id`，再按需查版本、搜索或沿关系补查。保存引用时记录 `snapshot_id` 和 `evidence_id`。报告、图谱和评测需要固定内容时，再保存 `content_sha256`。
+
+HTTP 前缀为 `/v1/snapshots/{snapshot_id}`。读快照直接返回摘要，其余成功响应包含 `snapshot` 和 `data`。服务启动后可用 `GET /openapi.json` 读取完整定义。
+
+| 查什么 | 方法和相对路径 | 输入与返回 |
 | --- | --- | --- |
-| `GET` 快照根路径 | 快照编号 | 响应主体为摘要，含来源类型、摘要哈希和各类记录数量 |
-| `POST /search` | JSON 含 `mode`、`query`、`top_k` 和可选 `filters` | 实际执行的请求和按序排列的 `hits`，每条包含 `rank`、`evidence` 和 `match` |
-| `GET /versions` | `document` 为文件编号、全称或别名 | 版本数组。按生效日期倒序，未知日期排在已知日期之后 |
-| `GET /evidence/{evidence_id}` | 证据编号 | 与检索命中项内相同的证据对象，含条号、原文、定位、文件、版本和来源链接 |
-| `GET /clauses/{clause_id}/relations` | 可传 `direction=outgoing`、`incoming` 或 `both` | 一跳关系数组，带起止条款编号和 `evidence_ids`。默认双向 |
+| 快照 | `GET` 前缀路径 | 返回快照编号、来源类型、内容摘要和记录数量。 |
+| 版本 | `GET /versions` | `document` 传文件编号、全称或别名。返回版本、日期和来源链接，按已知生效日期倒序排列。 |
+| 候选证据 | `POST /search` | 传 `mode`、查询词 `query`、候选上限 `top_k` 和可选 `filters`。返回实际请求和按序排列的 `hits`，每条包含排序、证据和命中理由。 |
+| 原文 | `GET /evidence/{evidence_id}` | 返回与检索命中项相同的证据对象，可直接读取 `original_text`、`locator`、`version.version_id` 和 `version.source_url`。 |
+| 关联条款 | `GET /clauses/{clause_id}/relations` | 按条款编号取一跳关系。`direction` 可选 `outgoing`、`incoming` 或 `both`，默认双向。连线出处从该关系的 `evidence_ids` 回查。 |
+
+### HTTP 调用示例
+
+查「新版民航法何时施行」时，先查版本，再选中相应版本检索，最后凭证据编号取原文。样例快照中的民航法有一个版本。下面也演示了从空管规则第五条沿关系补查的入口。
 
 ```powershell
 $kb = 'http://127.0.0.1:8765/v1/snapshots/atc-role1-a-v1'
 $snapshot = Invoke-RestMethod $kb
 $pin = @{ 'X-KB-Snapshot-SHA256' = $snapshot.content_sha256 }
-$body = @{ mode = 'structured'; query = '空管规则 区域管制服务'; top_k = 3 } | ConvertTo-Json
-$result = Invoke-RestMethod "$kb/search" -Method Post -Headers $pin -ContentType 'application/json; charset=utf-8' -Body $body
-$evidenceId = $result.data.hits[0].evidence.evidence_id
-Invoke-RestMethod "$kb/evidence/$evidenceId" -Headers $pin
+$versions = Invoke-RestMethod "$kb/versions?document=MHL" -Headers $pin
+$body = @{
+    mode = 'structured'
+    query = '施行'
+    top_k = 3
+    filters = @{ version_id = $versions.data[0].version_id }
+} | ConvertTo-Json -Depth 4
+$hits = Invoke-RestMethod "$kb/search" -Method Post -Headers $pin -ContentType 'application/json; charset=utf-8' -Body $body
+$id = $hits.data.hits[0].evidence.evidence_id
+(Invoke-RestMethod "$kb/evidence/$id" -Headers $pin).data
+(Invoke-RestMethod "$kb/clauses/KGZ-2022-005/relations?direction=outgoing" -Headers $pin).data
 ```
 
-### Python
+施行日期证据为 `MHL-2025-262-001`。第五条的出向关系返回空管规则第六条和民航法第八十六条，每条关系附可回查的支撑编号。 [样例证据编号](examples/role1_a/README.md#证据编号表)
+
+### Python 调用示例
 
 ```python
 from atc_kb import KnowledgeBase, SearchFilters, SearchRequest, SQLiteCatalog
 
 kb = KnowledgeBase(SQLiteCatalog("examples/role1_a/catalog.sqlite3"))
 snapshot = kb.snapshot("atc-role1-a-v1")
-result = kb.search(
-    snapshot.snapshot_id,
-    SearchRequest(
-        mode="structured", query="施行", top_k=3,
-        filters=SearchFilters(version_id="MHL-2025"),
-    ),
-    expected_sha256=snapshot.content_sha256,
+pin = {"expected_sha256": snapshot.content_sha256}
+request = SearchRequest(
+    mode="structured", query="施行", top_k=3,
+    filters=SearchFilters(version_id="MHL-2025"),
 )
-for hit in result.data.hits:
-    proof = kb.evidence(snapshot.snapshot_id, hit.evidence.evidence_id)
-    print(proof.data.version.version_id, proof.data.article_no, proof.data.original_text)
+result = kb.search(snapshot.snapshot_id, request, **pin)
+hit, = result.data.hits
+proof = kb.evidence(snapshot.snapshot_id, hit.evidence.evidence_id, **pin).data
+print(proof.version.version_id, proof.article_no, proof.original_text)
 ```
 
-入库可直接用 `SQLiteCatalog(path).import_source(raw_json)`。主程序通过 `KnowledgeBase` 调用业务逻辑，或通过 `atc_kb.http.create_app(kb)` 挂载 HTTP 适配层。
+导入可调用 `SQLiteCatalog(path).import_source(raw_json)`。`KnowledgeBase` 提供 Python 查询入口，团队后端也可挂载 `atc_kb.http.create_app(kb)`。
 
-## 检索与失败分支
+### 两种检索规则和返回状态
 
-- `text` 对条号和原文做字面匹配。 `structured` 同时检查题名、别名、版本名、对象、条件、例外及已配置的同义词。
-- 查询按空格拆词并做 Unicode NFKC 与大小写规范化。候选命中任一词即可进入排序，依次按命中查询词数、原文字面命中词数倒序，再按证据编号升序。返回的 `match` 给出字面词、元数据词及实际命中的同义词映射。
-- 结构化筛选条件取交集。文件编号、版本编号和条号精确匹配，对象和条件做字面包含。`related_to_clause_id` 取指定条款的一跳邻居。结构化检索可只传筛选条件。 `top_k` 范围为 1 到 100，默认 5。
-- 版本查询优先匹配文件编号。文件名或别名有歧义时返回候选文件编号。调用方用已查到的 `version_id` 指定版本。
+- `text` 在条号和原文中做字面匹配。`structured` 还会匹配题名、别名、版本名、对象、条件、例外和已配置的同义词。
+- 查询经 Unicode NFKC 和大小写规范化后按空白拆词。候选先按命中的查询词数降序，再按条号及正文中字面命中的词数降序，仍相同时按证据编号升序。`match` 记录命中项。`top_k` 为 1 至 100，默认 5。
+- 文本模式需要查询词。结构化模式也可只传筛选条件，各条件同时生效。文件编号、版本编号和条号精确匹配，对象和条件按包含匹配。`related_to_clause_id` 限定一跳邻居。
 
-| 情况 | HTTP | 返回内容或错误码 |
+| 状态 | 返回 | 调用方怎样处理 |
 | --- | --- | --- |
-| 搜索无命中 | 200 | `data.hits: []` |
-| 已有条款无关联 | 200 | `data: []` |
-| 参数、模式或筛选组合无效 | 400 | `invalid_request`，字段诊断见 `error.issues` |
-| 指定的快照、文件、证据或关系查询的起点不存在 | 404 | `snapshot_not_found`、`document_not_found`、`evidence_not_found` 或 `clause_not_found` |
-| 预期快照摘要不同或文件名有歧义 | 409 | `snapshot_mismatch` 或 `ambiguous_document` |
-| 目录无法读取或目录格式不符 | 503 | `storage_unavailable` 或 `invalid_catalog` |
+| `200` 查询成功，结果为空 | 搜索返回 `data.hits = []`，关联查询返回 `data = []`。 | 5 号可继续补查，或记录当前证据缺口。 |
+| `400` 参数或筛选组合无效 | `invalid_request`，字段诊断见 `error.issues`。 | 按字段诊断修正请求。 |
+| `404` 快照、文件、证据或起点条款不存在 | `snapshot_not_found`、`document_not_found`、`evidence_not_found` 或 `clause_not_found`。 | 核对编号和使用的快照。 |
+| `409` 快照摘要不符或文件名有歧义 | `snapshot_mismatch` 或 `ambiguous_document`。 | 确认快照内容，或从候选中指定文件编号。 |
+| `503` 目录无法读取或格式不符 | `storage_unavailable` 或 `invalid_catalog`。 | 核对服务所用的 SQLite 目录。 |
 
-所有 HTTP 错误使用 `{"error": {"code": "...", "message": "...", "issues": []}}`。Python 抛出带同一错误体的 `KBError`。搜索使用的文件、版本等普通筛选无匹配时返回空候选。
+HTTP 错误主体为 `{"error":{"code":"...","message":"...","issues":[]}}`，Python 对应 `KBError`。普通搜索筛选无匹配时按空候选返回。
 
-## 验收
+## D–F 怎么复跑和验收
+
+7 号记录 `snapshot_id`、`content_sha256`、查询词、`top_k`、检索模式和使用的筛选条件。基础对照固定同一批题与同一快照，两次请求只切换 `mode`。样例查询「空管规则 区域管制服务」，两边 `top_k` 都为 3。
+
+| 模式 | 样例返回顺序 | 命中解释 |
+| --- | --- | --- |
+| `text` | 空管规则第六条 | 正文命中「区域管制服务」。 |
+| `structured` | 第六条、第四条、第五条 | 第六条同时命中正文与文件别名，第四、第五条命中文件别名。 |
+
+验收时按编号回查证据，并核对版本和原文是否支持各子问。出现修订时，7 号根据受影响编号清单复验。以下命令用于本地接口验收。
 
 ```powershell
 python -B -m unittest discover -s tests -v
+python -B -m examples.role1_a.replay
 ```
 
-同一快照在两套检索间复跑并检查排序。抽取任一命中证据后按编号回查，核对两个结果中的原文、位置和版本一致。图谱关系的支撑编号采用相同方式回查。测试还覆盖资料包校验、事务回滚、快照固定和 HTTP 错误分支。
-
-接口参照了固定的检索请求、带来源编号的结果和法规版本定位。 [Dify 外部知识接口](https://docs.dify.ai/en/cloud/use-dify/knowledge/external-knowledge-api) · [RAGFlow HTTP API](https://ragflow.io/docs/http_api_reference) · [EUR-Lex ELI 条款规范](https://eur-lex.europa.eu/content/eli-register/ELI-subdivisions-specifications-v2.pdf#page=9)
+交接依据为组内《空管知识工作台项目背景与七人执行方案》和《空管知识工作台_七人三天协作流程》。接口参考了检索请求、片段回查和法规版本定位的做法。 [Dify 外部知识接口](https://docs.dify.ai/en/cloud/use-dify/knowledge/external-knowledge-api) · [RAGFlow HTTP API](https://ragflow.io/docs/http_api_reference) · [EUR-Lex ELI 条款规范](https://eur-lex.europa.eu/content/eli-register/ELI-subdivisions-specifications-v2.pdf#page=9)
