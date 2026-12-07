@@ -66,7 +66,87 @@ HTTP 前缀为 `/v1/snapshots/{snapshot_id}`。读快照直接返回摘要，其
 
 ### HTTP 调用示例
 
-查「新版民航法何时施行」时，先查版本，再选中相应版本检索，最后凭证据编号取原文。样例快照中的民航法有一个版本。下面也演示了从空管规则第五条沿关系补查的入口。
+以下请求用 1 号样例快照 `atc-role1-a-v1` 实测。两个 GET 接口都通过 URL 传参。响应中的 `snapshot` 给出快照信息，`data` 给出查询结果。
+
+#### 版本查询
+
+**输入**
+
+- 路径参数 `snapshot_id` 为 `atc-role1-a-v1`。
+- 查询参数 `document` 为 `MHL`，即民航法的文件编号。
+
+```http
+GET /v1/snapshots/atc-role1-a-v1/versions?document=MHL
+```
+
+**输出**
+
+返回 HTTP 200。以下是 `data` 中的版本数组。
+
+```json
+[
+  {
+    "version_id": "MHL-2025",
+    "document_id": "MHL",
+    "version_label": "2025年12月27日第十四届全国人大常委会第十九次会议修订",
+    "issuer": "全国人大常委会",
+    "published_on": "2025-12-27",
+    "effective_on": "2026-07-01",
+    "checked_on": null,
+    "source_url": "https://www.caac.gov.cn/XXGK/XXGK/FLFG/202512/t20251227_229597.html"
+  }
+]
+```
+
+把返回的 `version_id` 填入检索请求的 `filters.version_id`，即可限定到民航法 2025 年修订版。
+
+#### 关联查询
+
+**输入**
+
+- 路径参数 `snapshot_id` 为 `atc-role1-a-v1`，`clause_id` 为 `KGZ-2022-005`，即空管规则第五条。
+- 查询参数 `direction` 为 `outgoing`，查从第五条出发的关系。
+
+```http
+GET /v1/snapshots/atc-role1-a-v1/clauses/KGZ-2022-005/relations?direction=outgoing
+```
+
+**输出**
+
+返回 HTTP 200。以下是 `data` 中的关系数组。
+
+```json
+[
+  {
+    "relation_id": "rel-KGZ-2022-005-KGZ-2022-006",
+    "from_clause_id": "KGZ-2022-005",
+    "to_clause_id": "KGZ-2022-006",
+    "relation_type": "主题关联",
+    "evidence_ids": [
+      "KGZ-2022-005-001",
+      "KGZ-2022-006-001"
+    ],
+    "review_status": "confirmed"
+  },
+  {
+    "relation_id": "rel-KGZ-2022-005-MHL-2025-086",
+    "from_clause_id": "KGZ-2022-005",
+    "to_clause_id": "MHL-2025-086",
+    "relation_type": "主题关联",
+    "evidence_ids": [
+      "KGZ-2022-005-001",
+      "MHL-2025-086-001"
+    ],
+    "review_status": "confirmed"
+  }
+]
+```
+
+两个 `to_clause_id` 分别指向空管规则第六条和民航法第八十六条。需要回查原文时，把 `evidence_ids` 中相应编号传给 `GET /evidence/{evidence_id}`。 [样例证据编号](examples/role1_a/README.md#证据编号表)
+
+#### PowerShell 复跑
+
+以下命令用版本查询的返回值限定施行日期检索，再按证据编号回查原文，同时展示第五条的出向关系。
 
 ```powershell
 $kb = 'http://127.0.0.1:8765/v1/snapshots/atc-role1-a-v1'
@@ -85,7 +165,7 @@ $id = $hits.data.hits[0].evidence.evidence_id
 (Invoke-RestMethod "$kb/clauses/KGZ-2022-005/relations?direction=outgoing" -Headers $pin).data
 ```
 
-施行日期证据为 `MHL-2025-262-001`。第五条的出向关系返回空管规则第六条和民航法第八十六条，每条关系附可回查的支撑编号。 [样例证据编号](examples/role1_a/README.md#证据编号表)
+施行日期证据编号为 `MHL-2025-262-001`。
 
 ### Python 调用示例
 
