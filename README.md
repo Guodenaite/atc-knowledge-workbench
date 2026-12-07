@@ -32,3 +32,15 @@
 6 号先开发三栏交互原型。正式桌面计划采用 TypeScript + Tauri 2，调用本机 Python/FastAPI 后端。2 号以 SQLite 管理审核资料，5 号用 LangGraph 编排查证，4 号提供统一云端／本地／自训推理入口。公共知识库与个人专题分别保存。Windows 打包需要 Rust MSVC、Microsoft C++ Build Tools 和 WebView2。后续将本机后端封装为桌面随附程序，交给 7 号在无开发工具的 Windows 上试装。[Tauri 环境要求](https://v2.tauri.app/start/prerequisites/) · [随附程序](https://v2.tauri.app/develop/sidecar/)
 
 下一项桌面验收是“安装 → 启动本机后端 → 显示就绪状态”。浏览器原型、真实问答、安装包分别记录验收状态。
+
+## 运行三栏桌面 demo
+
+在本分支的仓库根目录运行以下命令（Node.js 22 或更新版本）。
+
+```powershell
+node apps/desktop/preview.mjs
+```
+
+打开终端显示的本机地址，点击“运行示例”。左栏记录本次会话，中栏展示两个子问及证据状态，右栏展示查证事件。点击第一项的“查看依据”可读取原文及定位，第二项展示缺少资料时的回答。重复运行会刷新当前示例。结束预览按 Ctrl+C。
+
+此浏览器 demo 使用[模拟会话](contracts/session.example.json)，可离线运行。真实模型、知识库服务和 Windows 安装包留待后续联调。
