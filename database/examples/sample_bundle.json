@@ -1,0 +1,197 @@
+{
+  "schema_version": "1.0",
+  "snapshot_id": "atc-sample-v1",
+  "dataset_kind": "sample",
+  "documents": [
+    {
+      "document_id": "sim-law",
+      "title": "样例《民用航空法》",
+      "aliases": [
+        "民用航空法",
+        "民航法"
+      ]
+    },
+    {
+      "document_id": "sim-atm",
+      "title": "样例《民用航空空中交通管理规则》",
+      "aliases": [
+        "民用航空空中交通管理规则",
+        "空管规则"
+      ]
+    }
+  ],
+  "versions": [
+    {
+      "version_id": "sim-law-v1",
+      "document_id": "sim-law",
+      "version_label": "模拟旧版",
+      "issuer": "模拟发布机关",
+      "published_on": "2098-10-01",
+      "effective_on": "2099-01-01",
+      "checked_on": null,
+      "source_url": "https://example.invalid/atc/sim-law-v1"
+    },
+    {
+      "version_id": "sim-law-v2",
+      "document_id": "sim-law",
+      "version_label": "模拟新版",
+      "issuer": "模拟发布机关",
+      "published_on": "2099-05-01",
+      "effective_on": "2099-07-01",
+      "checked_on": null,
+      "source_url": "https://example.invalid/atc/sim-law-v2"
+    },
+    {
+      "version_id": "sim-atm-v1",
+      "document_id": "sim-atm",
+      "version_label": "模拟版",
+      "issuer": "模拟发布机关",
+      "published_on": "2099-05-09",
+      "effective_on": "2099-08-01",
+      "checked_on": null,
+      "source_url": "https://example.invalid/atc/sim-atm-v1"
+    }
+  ],
+  "clauses": [
+    {
+      "clause_id": "cl-law-v1-a2",
+      "version_id": "sim-law-v1",
+      "article_no": "第二条",
+      "applies_to": null,
+      "conditions": null,
+      "exceptions": null
+    },
+    {
+      "clause_id": "cl-law-v2-a1",
+      "version_id": "sim-law-v2",
+      "article_no": "第一条",
+      "applies_to": "演示空域",
+      "conditions": null,
+      "exceptions": null
+    },
+    {
+      "clause_id": "cl-law-v2-a2",
+      "version_id": "sim-law-v2",
+      "article_no": "第二条",
+      "applies_to": null,
+      "conditions": null,
+      "exceptions": null
+    },
+    {
+      "clause_id": "cl-atm-v1-a3",
+      "version_id": "sim-atm-v1",
+      "article_no": "第三条",
+      "applies_to": "演示空域的空中交通管制服务",
+      "conditions": null,
+      "exceptions": null
+    },
+    {
+      "clause_id": "cl-atm-v1-a4",
+      "version_id": "sim-atm-v1",
+      "article_no": "第四条",
+      "applies_to": "模拟值班单位",
+      "conditions": "完成设备检查",
+      "exceptions": "本地离线演练"
+    },
+    {
+      "clause_id": "cl-atm-v1-a5",
+      "version_id": "sim-atm-v1",
+      "article_no": "第五条",
+      "applies_to": "模拟值班单位",
+      "conditions": "训练结束后",
+      "exceptions": null
+    }
+  ],
+  "evidence": [
+    {
+      "evidence_id": "law-v1-a2",
+      "clause_id": "cl-law-v1-a2",
+      "original_text": "本样例自2099年1月1日起施行。",
+      "locator": {
+        "page": 1,
+        "paragraph": "第2段"
+      }
+    },
+    {
+      "evidence_id": "law-v2-a1",
+      "clause_id": "cl-law-v2-a1",
+      "original_text": "演示空域的管制服务类别见样例《民用航空空中交通管理规则》第三条。",
+      "locator": {
+        "page": 1,
+        "paragraph": "第1段"
+      }
+    },
+    {
+      "evidence_id": "law-v2-a2",
+      "clause_id": "cl-law-v2-a2",
+      "original_text": "本样例自2099年7月1日起施行。",
+      "locator": {
+        "page": 1,
+        "paragraph": "第2段"
+      }
+    },
+    {
+      "evidence_id": "atm-v1-a3",
+      "clause_id": "cl-atm-v1-a3",
+      "original_text": "空中交通管制服务在本样例中分为甲类、乙类和丙类。",
+      "locator": {
+        "page": 1,
+        "paragraph": "第3段"
+      }
+    },
+    {
+      "evidence_id": "atm-v1-a4",
+      "clause_id": "cl-atm-v1-a4",
+      "original_text": "第三条所列甲类仅可由模拟值班单位在完成设备检查后启用。本地离线演练除外。",
+      "locator": {
+        "page": 2,
+        "paragraph": "第1段"
+      }
+    },
+    {
+      "evidence_id": "atm-v1-a5",
+      "clause_id": "cl-atm-v1-a5",
+      "original_text": "模拟值班单位应在训练结束后保存本次交接记录。",
+      "locator": {
+        "page": 2,
+        "paragraph": "第2段"
+      }
+    }
+  ],
+  "relations": [
+    {
+      "relation_id": "rel-sample-1",
+      "from_clause_id": "cl-law-v2-a1",
+      "to_clause_id": "cl-atm-v1-a3",
+      "relation_type": "引用",
+      "evidence_ids": [
+        "law-v2-a1"
+      ],
+      "review_status": "confirmed"
+    },
+    {
+      "relation_id": "rel-sample-2",
+      "from_clause_id": "cl-atm-v1-a3",
+      "to_clause_id": "cl-atm-v1-a4",
+      "relation_type": "适用条件",
+      "evidence_ids": [
+        "atm-v1-a4"
+      ],
+      "review_status": "confirmed"
+    }
+  ],
+  "synonyms": [
+    {
+      "term": "服务分类",
+      "expansion": "分为"
+    },
+    {
+      "term": "生效日期",
+      "expansion": "施行"
+    },
+    {
+      "term": "何时生效",
+      "expansion": "施行"
+    }
+  ]
+}

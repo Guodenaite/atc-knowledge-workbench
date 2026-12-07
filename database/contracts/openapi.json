@@ -1,0 +1,1420 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "空管知识库查询接口",
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/v1/snapshots/{snapshot_id}": {
+      "parameters": [
+        {
+          "name": "snapshot_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$",
+            "type": "string"
+          },
+          "description": "指定整库快照"
+        },
+        {
+          "name": "X-KB-Snapshot-SHA256",
+          "in": "header",
+          "required": false,
+          "schema": {
+            "pattern": "^[a-f0-9]{64}$",
+            "type": "string"
+          },
+          "description": "传入预期 SHA-256 后，内容摘要不同会返回 snapshot_mismatch"
+        }
+      ],
+      "get": {
+        "operationId": "getSnapshot",
+        "summary": "查快照摘要和记录数量",
+        "responses": {
+          "200": {
+            "description": "查询成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Snapshot"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求格式或参数无效",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "快照、文件、条款或证据不存在",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "快照摘要不匹配或文档名称有歧义",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "知识库目录不可用",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/snapshots/{snapshot_id}/search": {
+      "parameters": [
+        {
+          "name": "snapshot_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$",
+            "type": "string"
+          },
+          "description": "指定整库快照"
+        },
+        {
+          "name": "X-KB-Snapshot-SHA256",
+          "in": "header",
+          "required": false,
+          "schema": {
+            "pattern": "^[a-f0-9]{64}$",
+            "type": "string"
+          },
+          "description": "传入预期 SHA-256 后，内容摘要不同会返回 snapshot_mismatch"
+        }
+      ],
+      "post": {
+        "operationId": "searchEvidence",
+        "summary": "检索候选证据",
+        "description": "text 模式要求 query。structured 模式接受 query、筛选或两者并用。",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SearchRequest-Input"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "查询成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result_SearchResult_"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求格式或参数无效",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "快照、文件、条款或证据不存在",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "快照摘要不匹配或文档名称有歧义",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "知识库目录不可用",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "请求体超过 65536 字节",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "请求体需要 application/json",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/snapshots/{snapshot_id}/versions": {
+      "parameters": [
+        {
+          "name": "snapshot_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$",
+            "type": "string"
+          },
+          "description": "指定整库快照"
+        },
+        {
+          "name": "X-KB-Snapshot-SHA256",
+          "in": "header",
+          "required": false,
+          "schema": {
+            "pattern": "^[a-f0-9]{64}$",
+            "type": "string"
+          },
+          "description": "传入预期 SHA-256 后，内容摘要不同会返回 snapshot_mismatch"
+        }
+      ],
+      "get": {
+        "operationId": "listVersions",
+        "summary": "按文件查可用版本",
+        "parameters": [
+          {
+            "name": "document",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "minLength": 1,
+              "pattern": "\\S",
+              "type": "string"
+            },
+            "description": "文件编号、全称或别名"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "查询成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result_tuple_Version__________"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求格式或参数无效",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "快照、文件、条款或证据不存在",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "快照摘要不匹配或文档名称有歧义",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "知识库目录不可用",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/snapshots/{snapshot_id}/evidence/{evidence_id}": {
+      "parameters": [
+        {
+          "name": "snapshot_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$",
+            "type": "string"
+          },
+          "description": "指定整库快照"
+        },
+        {
+          "name": "X-KB-Snapshot-SHA256",
+          "in": "header",
+          "required": false,
+          "schema": {
+            "pattern": "^[a-f0-9]{64}$",
+            "type": "string"
+          },
+          "description": "传入预期 SHA-256 后，内容摘要不同会返回 snapshot_mismatch"
+        },
+        {
+          "name": "evidence_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$",
+            "type": "string"
+          },
+          "description": ""
+        }
+      ],
+      "get": {
+        "operationId": "getEvidence",
+        "summary": "按证据编号回查原文",
+        "responses": {
+          "200": {
+            "description": "查询成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result_Evidence_"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求格式或参数无效",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "快照、文件、条款或证据不存在",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "快照摘要不匹配或文档名称有歧义",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "知识库目录不可用",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/snapshots/{snapshot_id}/clauses/{clause_id}/relations": {
+      "parameters": [
+        {
+          "name": "snapshot_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$",
+            "type": "string"
+          },
+          "description": "指定整库快照"
+        },
+        {
+          "name": "X-KB-Snapshot-SHA256",
+          "in": "header",
+          "required": false,
+          "schema": {
+            "pattern": "^[a-f0-9]{64}$",
+            "type": "string"
+          },
+          "description": "传入预期 SHA-256 后，内容摘要不同会返回 snapshot_mismatch"
+        },
+        {
+          "name": "clause_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$",
+            "type": "string"
+          },
+          "description": ""
+        }
+      ],
+      "get": {
+        "operationId": "listRelations",
+        "summary": "查条款的一跳关系与出处",
+        "parameters": [
+          {
+            "name": "direction",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "outgoing",
+                "incoming",
+                "both"
+              ],
+              "type": "string",
+              "default": "both"
+            },
+            "description": "相对指定条款的方向"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "查询成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result_tuple_Relation__________"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求格式或参数无效",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "快照、文件、条款或证据不存在",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "快照摘要不匹配或文档名称有歧义",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "知识库目录不可用",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Counts": {
+        "additionalProperties": false,
+        "properties": {
+          "documents": {
+            "title": "Documents",
+            "type": "integer"
+          },
+          "versions": {
+            "title": "Versions",
+            "type": "integer"
+          },
+          "clauses": {
+            "title": "Clauses",
+            "type": "integer"
+          },
+          "evidence": {
+            "title": "Evidence",
+            "type": "integer"
+          },
+          "relations": {
+            "title": "Relations",
+            "type": "integer"
+          },
+          "synonyms": {
+            "title": "Synonyms",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "documents",
+          "versions",
+          "clauses",
+          "evidence",
+          "relations",
+          "synonyms"
+        ],
+        "title": "Counts",
+        "type": "object"
+      },
+      "Document": {
+        "additionalProperties": false,
+        "properties": {
+          "document_id": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$",
+            "title": "Document Id",
+            "type": "string"
+          },
+          "title": {
+            "minLength": 1,
+            "pattern": "\\S",
+            "title": "Title",
+            "type": "string"
+          },
+          "aliases": {
+            "default": [],
+            "items": {
+              "minLength": 1,
+              "pattern": "\\S",
+              "type": "string"
+            },
+            "title": "Aliases",
+            "type": "array"
+          }
+        },
+        "required": [
+          "document_id",
+          "title",
+          "aliases"
+        ],
+        "title": "Document",
+        "type": "object"
+      },
+      "ErrorBody": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "issues": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/FieldIssue"
+            },
+            "title": "Issues",
+            "type": "array"
+          }
+        },
+        "required": [
+          "code",
+          "message",
+          "issues"
+        ],
+        "title": "ErrorBody",
+        "type": "object"
+      },
+      "ErrorResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "error": {
+            "$ref": "#/components/schemas/ErrorBody"
+          }
+        },
+        "required": [
+          "error"
+        ],
+        "title": "ErrorResponse",
+        "type": "object"
+      },
+      "Evidence": {
+        "additionalProperties": false,
+        "properties": {
+          "evidence_id": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$",
+            "title": "Evidence Id",
+            "type": "string"
+          },
+          "clause_id": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$",
+            "title": "Clause Id",
+            "type": "string"
+          },
+          "article_no": {
+            "minLength": 1,
+            "pattern": "\\S",
+            "title": "Article No",
+            "type": "string"
+          },
+          "original_text": {
+            "minLength": 1,
+            "pattern": "\\S",
+            "title": "Original Text",
+            "type": "string"
+          },
+          "locator": {
+            "$ref": "#/components/schemas/Locator"
+          },
+          "document": {
+            "$ref": "#/components/schemas/Document"
+          },
+          "version": {
+            "$ref": "#/components/schemas/Version"
+          },
+          "applies_to": {
+            "anyOf": [
+              {
+                "minLength": 1,
+                "pattern": "\\S",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Applies To"
+          },
+          "conditions": {
+            "anyOf": [
+              {
+                "minLength": 1,
+                "pattern": "\\S",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Conditions"
+          },
+          "exceptions": {
+            "anyOf": [
+              {
+                "minLength": 1,
+                "pattern": "\\S",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exceptions"
+          }
+        },
+        "required": [
+          "evidence_id",
+          "clause_id",
+          "article_no",
+          "original_text",
+          "locator",
+          "document",
+          "version",
+          "applies_to",
+          "conditions",
+          "exceptions"
+        ],
+        "title": "Evidence",
+        "type": "object"
+      },
+      "FieldIssue": {
+        "additionalProperties": false,
+        "properties": {
+          "path": {
+            "title": "Path",
+            "type": "string"
+          },
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          }
+        },
+        "required": [
+          "path",
+          "code",
+          "message"
+        ],
+        "title": "FieldIssue",
+        "type": "object"
+      },
+      "Hit": {
+        "additionalProperties": false,
+        "properties": {
+          "rank": {
+            "title": "Rank",
+            "type": "integer"
+          },
+          "evidence": {
+            "$ref": "#/components/schemas/Evidence"
+          },
+          "match": {
+            "$ref": "#/components/schemas/Match"
+          }
+        },
+        "required": [
+          "rank",
+          "evidence",
+          "match"
+        ],
+        "title": "Hit",
+        "type": "object"
+      },
+      "Locator": {
+        "additionalProperties": false,
+        "anyOf": [
+          {
+            "properties": {
+              "page": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "page"
+            ]
+          },
+          {
+            "properties": {
+              "paragraph": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "paragraph"
+            ]
+          }
+        ],
+        "properties": {
+          "page": {
+            "anyOf": [
+              {
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Page"
+          },
+          "paragraph": {
+            "anyOf": [
+              {
+                "minLength": 1,
+                "pattern": "\\S",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Paragraph"
+          }
+        },
+        "required": [
+          "page",
+          "paragraph"
+        ],
+        "title": "Locator",
+        "type": "object"
+      },
+      "Match": {
+        "additionalProperties": false,
+        "properties": {
+          "text_terms": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Text Terms",
+            "type": "array"
+          },
+          "metadata_terms": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Metadata Terms",
+            "type": "array"
+          },
+          "synonyms": {
+            "items": {
+              "$ref": "#/components/schemas/Synonym"
+            },
+            "title": "Synonyms",
+            "type": "array"
+          }
+        },
+        "required": [
+          "text_terms",
+          "metadata_terms",
+          "synonyms"
+        ],
+        "title": "Match",
+        "type": "object"
+      },
+      "Relation": {
+        "additionalProperties": false,
+        "properties": {
+          "relation_id": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$",
+            "title": "Relation Id",
+            "type": "string"
+          },
+          "from_clause_id": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$",
+            "title": "From Clause Id",
+            "type": "string"
+          },
+          "to_clause_id": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$",
+            "title": "To Clause Id",
+            "type": "string"
+          },
+          "relation_type": {
+            "minLength": 1,
+            "pattern": "\\S",
+            "title": "Relation Type",
+            "type": "string"
+          },
+          "evidence_ids": {
+            "items": {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$",
+              "type": "string"
+            },
+            "minItems": 1,
+            "title": "Evidence Ids",
+            "type": "array",
+            "uniqueItems": true
+          },
+          "review_status": {
+            "const": "confirmed",
+            "default": "confirmed",
+            "title": "Review Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "relation_id",
+          "from_clause_id",
+          "to_clause_id",
+          "relation_type",
+          "evidence_ids",
+          "review_status"
+        ],
+        "title": "Relation",
+        "type": "object"
+      },
+      "Result_Evidence_": {
+        "additionalProperties": false,
+        "properties": {
+          "snapshot": {
+            "$ref": "#/components/schemas/Snapshot"
+          },
+          "data": {
+            "$ref": "#/components/schemas/Evidence"
+          }
+        },
+        "required": [
+          "snapshot",
+          "data"
+        ],
+        "title": "Result[Evidence]",
+        "type": "object"
+      },
+      "Result_SearchResult_": {
+        "additionalProperties": false,
+        "properties": {
+          "snapshot": {
+            "$ref": "#/components/schemas/Snapshot"
+          },
+          "data": {
+            "$ref": "#/components/schemas/SearchResult"
+          }
+        },
+        "required": [
+          "snapshot",
+          "data"
+        ],
+        "title": "Result[SearchResult]",
+        "type": "object"
+      },
+      "Result_tuple_Relation__________": {
+        "additionalProperties": false,
+        "properties": {
+          "snapshot": {
+            "$ref": "#/components/schemas/Snapshot"
+          },
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/Relation"
+            },
+            "title": "Data",
+            "type": "array"
+          }
+        },
+        "required": [
+          "snapshot",
+          "data"
+        ],
+        "title": "Result[tuple[Relation, ...]]",
+        "type": "object"
+      },
+      "Result_tuple_Version__________": {
+        "additionalProperties": false,
+        "properties": {
+          "snapshot": {
+            "$ref": "#/components/schemas/Snapshot"
+          },
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/Version"
+            },
+            "title": "Data",
+            "type": "array"
+          }
+        },
+        "required": [
+          "snapshot",
+          "data"
+        ],
+        "title": "Result[tuple[Version, ...]]",
+        "type": "object"
+      },
+      "SearchFilters-Input": {
+        "additionalProperties": false,
+        "properties": {
+          "document_id": {
+            "anyOf": [
+              {
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Document Id"
+          },
+          "version_id": {
+            "anyOf": [
+              {
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Version Id"
+          },
+          "article_no": {
+            "anyOf": [
+              {
+                "minLength": 1,
+                "pattern": "\\S",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Article No"
+          },
+          "applies_to": {
+            "anyOf": [
+              {
+                "minLength": 1,
+                "pattern": "\\S",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Applies To"
+          },
+          "condition": {
+            "anyOf": [
+              {
+                "minLength": 1,
+                "pattern": "\\S",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Condition"
+          },
+          "related_to_clause_id": {
+            "anyOf": [
+              {
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Related To Clause Id"
+          }
+        },
+        "title": "SearchFilters",
+        "type": "object"
+      },
+      "SearchFilters-Output": {
+        "additionalProperties": false,
+        "properties": {
+          "document_id": {
+            "anyOf": [
+              {
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Document Id"
+          },
+          "version_id": {
+            "anyOf": [
+              {
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Version Id"
+          },
+          "article_no": {
+            "anyOf": [
+              {
+                "minLength": 1,
+                "pattern": "\\S",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Article No"
+          },
+          "applies_to": {
+            "anyOf": [
+              {
+                "minLength": 1,
+                "pattern": "\\S",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Applies To"
+          },
+          "condition": {
+            "anyOf": [
+              {
+                "minLength": 1,
+                "pattern": "\\S",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Condition"
+          },
+          "related_to_clause_id": {
+            "anyOf": [
+              {
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Related To Clause Id"
+          }
+        },
+        "required": [
+          "document_id",
+          "version_id",
+          "article_no",
+          "applies_to",
+          "condition",
+          "related_to_clause_id"
+        ],
+        "title": "SearchFilters",
+        "type": "object"
+      },
+      "SearchRequest-Input": {
+        "additionalProperties": false,
+        "properties": {
+          "mode": {
+            "enum": [
+              "text",
+              "structured"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "query": {
+            "anyOf": [
+              {
+                "maxLength": 2048,
+                "minLength": 1,
+                "pattern": "\\S",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Query"
+          },
+          "top_k": {
+            "default": 5,
+            "maximum": 100,
+            "minimum": 1,
+            "title": "Top K",
+            "type": "integer"
+          },
+          "filters": {
+            "$ref": "#/components/schemas/SearchFilters-Input"
+          }
+        },
+        "required": [
+          "mode"
+        ],
+        "title": "SearchRequest",
+        "type": "object"
+      },
+      "SearchRequest-Output": {
+        "additionalProperties": false,
+        "properties": {
+          "mode": {
+            "enum": [
+              "text",
+              "structured"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "query": {
+            "anyOf": [
+              {
+                "maxLength": 2048,
+                "minLength": 1,
+                "pattern": "\\S",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Query"
+          },
+          "top_k": {
+            "default": 5,
+            "maximum": 100,
+            "minimum": 1,
+            "title": "Top K",
+            "type": "integer"
+          },
+          "filters": {
+            "$ref": "#/components/schemas/SearchFilters-Output"
+          }
+        },
+        "required": [
+          "mode",
+          "query",
+          "top_k",
+          "filters"
+        ],
+        "title": "SearchRequest",
+        "type": "object"
+      },
+      "SearchResult": {
+        "additionalProperties": false,
+        "properties": {
+          "request": {
+            "$ref": "#/components/schemas/SearchRequest-Output"
+          },
+          "hits": {
+            "items": {
+              "$ref": "#/components/schemas/Hit"
+            },
+            "title": "Hits",
+            "type": "array"
+          }
+        },
+        "required": [
+          "request",
+          "hits"
+        ],
+        "title": "SearchResult",
+        "type": "object"
+      },
+      "Snapshot": {
+        "additionalProperties": false,
+        "properties": {
+          "snapshot_id": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$",
+            "title": "Snapshot Id",
+            "type": "string"
+          },
+          "dataset_kind": {
+            "enum": [
+              "sample",
+              "official"
+            ],
+            "title": "Dataset Kind",
+            "type": "string"
+          },
+          "schema_version": {
+            "const": "1.0",
+            "title": "Schema Version",
+            "type": "string"
+          },
+          "content_sha256": {
+            "pattern": "^[a-f0-9]{64}$",
+            "title": "Content Sha256",
+            "type": "string"
+          },
+          "counts": {
+            "$ref": "#/components/schemas/Counts"
+          }
+        },
+        "required": [
+          "snapshot_id",
+          "dataset_kind",
+          "schema_version",
+          "content_sha256",
+          "counts"
+        ],
+        "title": "Snapshot",
+        "type": "object"
+      },
+      "Synonym": {
+        "additionalProperties": false,
+        "properties": {
+          "term": {
+            "pattern": "^\\S+$",
+            "title": "Term",
+            "type": "string"
+          },
+          "expansion": {
+            "minLength": 1,
+            "pattern": "\\S",
+            "title": "Expansion",
+            "type": "string"
+          }
+        },
+        "required": [
+          "term",
+          "expansion"
+        ],
+        "title": "Synonym",
+        "type": "object"
+      },
+      "Version": {
+        "additionalProperties": false,
+        "properties": {
+          "version_id": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$",
+            "title": "Version Id",
+            "type": "string"
+          },
+          "document_id": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$",
+            "title": "Document Id",
+            "type": "string"
+          },
+          "version_label": {
+            "anyOf": [
+              {
+                "minLength": 1,
+                "pattern": "\\S",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Version Label"
+          },
+          "issuer": {
+            "anyOf": [
+              {
+                "minLength": 1,
+                "pattern": "\\S",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Issuer"
+          },
+          "published_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Published On"
+          },
+          "effective_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Effective On"
+          },
+          "checked_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Checked On"
+          },
+          "source_url": {
+            "format": "uri",
+            "minLength": 1,
+            "pattern": "\\S",
+            "title": "Source Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "version_id",
+          "document_id",
+          "version_label",
+          "issuer",
+          "published_on",
+          "effective_on",
+          "checked_on",
+          "source_url"
+        ],
+        "title": "Version",
+        "type": "object"
+      }
+    }
+  }
+}
