@@ -38,31 +38,140 @@ function answerRow(title, body, evidence) {
   return article;
 }
 const topics = {
-  services: { title: "空中交通服务，如何区分？", articles: [
-    ["KGZ-2022-005-001", "空中交通服务", "空中交通服务包括空中交通管制服务、飞行情报服务和告警服务。"],
-    ["KGZ-2022-006-001", "管制服务的三种分类", "管制服务又分为机场管制、进近管制和区域管制。"]
-  ] },
-  management: { title: "空中交通管理涵盖哪些工作？", articles: [
-    ["KGZ-2022-004-001", "管理范围", "空中交通管理包括空中交通服务、空中交通流量管理和空域管理。"]
-  ] }
+  services: {
+    title: "服务和管制如何分类？",
+    entries: [
+      ["第五条", "空中交通服务", "空中交通管制服务、飞行情报服务、告警服务"],
+      ["第六条", "空中交通管制服务", "机场管制服务、进近管制服务、区域管制服务"]
+    ]
+  },
+  management: {
+    title: "空管涵盖哪些工作？",
+    entries: [["第四条", "管理范围", "空中交通服务、空中交通流量管理、空域管理"]]
+  }
 };
+function preference(key, value) {
+  try {
+    if (value === undefined) return localStorage.getItem("atc-reader-" + key);
+    localStorage.setItem("atc-reader-" + key, value);
+  } catch { return null; }
+}
+const trace = byId("trace");
+const traceButton = byId("toggle-trace");
+function openTrace(open) {
+  trace.hidden = !open;
+  byId("reading").classList.toggle("inspecting", open);
+  traceButton.setAttribute("aria-expanded", String(open));
+  traceButton.textContent = open ? "收起溯源" : "查看溯源";
+  preference("trace-open", String(open));
+}
+traceButton.onclick = () => {
+  openTrace(trace.hidden);
+  if (!trace.hidden && window.matchMedia("(max-width:850px)").matches) {
+    trace.scrollIntoView({block:"start"});
+    byId("close-trace").focus({preventScroll:true});
+  }
+};
+byId("close-trace").onclick = () => { openTrace(false); traceButton.focus(); };
+const size = byId("trace-size");
+size.value = preference("trace-width") || "340";
+function resizeTrace() { byId("reading").style.setProperty("--trace-width", size.value + "px"); }
+resizeTrace();
+size.oninput = () => { resizeTrace(); preference("trace-width", size.value); };
+openTrace(preference("trace-open") === "true");
+
+function renderSources(extracts, items, steps) {
+  byId("trace-scope").textContent = "快照 " + extracts.snapshot_id;
+  const process = document.createElement("details");
+  process.append(text("summary", "本地查阅记录 · " + steps.length + " 步"));
+  const list = document.createElement("ol");
+  for (const step of steps) list.append(text("li", step));
+  process.append(list);
+  byId("trace-steps").replaceChildren(process);
+  const strip = byId("source-strip");
+  strip.replaceChildren();
+  byId("trace-evidence").replaceChildren();
+  if (!items.length) return;
+  const rail = document.createElement("div");
+  rail.className = "strip";
+  for (const item of items) {
+    const button = text("button", item.article_no);
+    button.type = "button";
+    button.title = item.original_text.split("。")[0] + "。";
+    button.onclick = () => {
+      for (const mark of rail.children) mark.setAttribute("aria-pressed", String(mark === button));
+      const source = citation(item);
+      source.open = true;
+      byId("trace-evidence").replaceChildren(source);
+    };
+    rail.append(button);
+  }
+  strip.append(text("h3", "引用条款 · " + items.length), rail);
+  rail.firstElementChild.click();
+}
+function classification(entries) {
+  const table = document.createElement("table");
+  table.className = "classification";
+  table.createCaption().textContent = "服务分类对照";
+  const head = table.createTHead().insertRow();
+  for (const label of ["层级", "所含服务及依据"]) head.append(text("th", label));
+  const body = table.createTBody();
+  for (const [item, heading, summary] of entries) {
+    const row = body.insertRow();
+    const scope = text("th", heading);
+    scope.scope = "row";
+    row.append(scope);
+    row.insertCell().append(text("p", summary), citation(item));
+  }
+  return table;
+}
 async function initReader() {
   const extracts = await read("/extracts.json");
-  const buttons = document.querySelectorAll("[data-issue]");
-  function show(id) {
+  const records = extracts.evidence;
+  const field = byId("source-query");
+  const output = byId("answers");
+  function showTopic(id) {
     const topic = topics[id];
+    const entries = topic.entries.map(([no, heading, summary]) => [
+      records.find(item => item.article_no === no), heading, summary
+    ]);
     byId("reader-title").textContent = topic.title;
-    byId("answers").replaceChildren(...topic.articles.map(([key, heading, body]) =>
-      answerRow(heading, body, [extracts.evidence.find(e => e.evidence_id === key)])));
-    for (const button of buttons) {
-      if (button.dataset.issue === id) button.setAttribute("aria-current", "page");
-      else button.removeAttribute("aria-current");
-    }
+    byId("reader-meta").textContent = "《民用航空空中交通管理规则》 · 总则";
+    output.replaceChildren(id === "services" ? classification(entries) :
+      answerRow(entries[0][1], entries[0][2], [entries[0][0]]));
+    renderSources(extracts, entries.map(entry => entry[0]), [
+      "打开预设选读「" + topic.title + "」", "按条号读取本地节选", "关联 " + entries.length + " 条原文"
+    ]);
   }
-  for (const button of buttons) button.onclick = () => show(button.dataset.issue);
-  show("services");
+  function search(query) {
+    const terms = query.normalize("NFKC").trim().split(/\s+/u);
+    const matches = records.filter(item =>
+      terms.every(term => (item.article_no + " " + item.original_text).includes(term)));
+    byId("reader-title").textContent = "查阅「" + query + "」";
+    byId("reader-meta").textContent = "本地 " + records.length + " 条节选 · 命中 " + matches.length + " 条";
+    output.replaceChildren(...matches.map(item => answerRow(
+      item.article_no, item.original_text.split("。")[0] + "。", [item])));
+    if (!matches.length) output.append(text("p", "当前节选没有匹配项。可以改用条号或关键词，例如「进近」或「告警」。"));
+    renderSources(extracts, matches, ["收到检索词「" + query + "」", "对本地条号、原文逐项匹配", "返回 " + matches.length + " 条依据"]);
+  }
+  function reveal() { byId("reading").scrollIntoView({block:"start"}); }
+  byId("source-search").onsubmit = event => {
+    event.preventDefault();
+    const query = field.value.trim();
+    if (!query) return field.focus();
+    const preset = Object.keys(topics).find(id => topics[id].title === query);
+    if (preset) showTopic(preset); else search(query);
+    reveal();
+  };
+  for (const button of document.querySelectorAll(".quick button")) button.onclick = () => {
+    const topic = topics[button.dataset.topic];
+    field.value = topic ? topic.title : button.dataset.query;
+    byId("source-search").requestSubmit();
+  };
+  showTopic("services");
 }
 initReader().catch(err => byId("answers").textContent = "本地节选载入失败：" + err.message);
+
 const lab = byId("lab");
 
 lab.querySelector(".close").onclick = () => lab.close();

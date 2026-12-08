@@ -9,13 +9,12 @@
 <header class="mast"><div class="wordmark"><i aria-hidden="true"></i>空管知识工作台</div><nav aria-label="工作台导航"><a href="#reading">法规阅读</a><button id="open-lab" type="button">联调会话 <span aria-hidden="true">↗</span></button></nav></header>
 <main>
 <div class="cover"><img src="/assets/tower-at-dawn.webp" alt="晨光中，客机从机场塔台旁的天空飞过。航空场景插图。" fetchpriority="high"><div class="cover-copy"><p lang="en">AIR TRAFFIC READER</p><h1>引文阅读台</h1><div class="cover-deck">空中交通管理规则 <span>/</span> 总则选读</div></div></div>
-<div class="spread" id="reading"><aside class="contents"><h2><span>阅读目录</span><span aria-hidden="true">↓</span></h2>
-<button data-issue="services" aria-current="page">服务与管制 <small>第五、六条</small></button>
-<button data-issue="management">空管的职责范围 <small>第四条</small></button>
-</aside>
-<section class="reader" aria-labelledby="reader-title"><div class="rubric"><span class="redline"></span><span id="section-name">法规选读</span></div><h2 id="reader-title">空中交通服务，<br>如何区分？</h2>
-<p class="byline" id="reader-meta">《民用航空空中交通管理规则》</p><div id="answers" aria-live="polite"></div>
-</section></div></main>
+<section class="dispatch" aria-label="查询法规节选">
+<form id="source-search" role="search"><label for="source-query">查询总则条款</label><div class="query-line"><input id="source-query" type="search" placeholder="输入条号或关键词，如「飞行情报」" required maxlength="200" autocomplete="off"><button type="submit">查条款 <span aria-hidden="true">↗</span></button></div></form>
+<div class="quick"><span>建议查阅</span><button data-topic="services">服务和管制如何分类？</button><button data-topic="management">空管涵盖哪些工作？</button><button data-query="第六条">查看第六条原文</button></div></section>
+<div class="folio" id="reading"><section class="reader" aria-labelledby="reader-title"><div class="reading-tools"><div class="rubric"><span class="redline"></span>法规选读 · 本地节选</div><button type="button" id="toggle-trace" aria-controls="trace" aria-expanded="false">查看溯源</button></div>
+<h2 id="reader-title">服务和管制如何分类？</h2><p class="byline" id="reader-meta">《民用航空空中交通管理规则》</p><div id="answers" aria-live="polite"></div></section>
+<aside id="trace" aria-labelledby="trace-title" hidden><input id="trace-size" type="range" min="260" max="470" step="10" aria-label="溯源面板宽度"><div class="trace-head"><h2 id="trace-title">来源与过程</h2><button id="close-trace" aria-label="收起溯源面板">收起 ↗</button></div><p id="trace-scope"></p><div id="trace-steps"></div><div id="source-strip"></div><div id="trace-evidence"></div></aside></div></main>
 <dialog id="lab" aria-labelledby="lab-title"><div class="lab-inner">
 <button class="close" aria-label="关闭联调会话" autofocus>×</button><p class="rubric">开发联调</p><h2 id="lab-title">模型联调</h2>
 <form id="gateway-form">
