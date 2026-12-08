@@ -8,6 +8,7 @@
 | D（联调） | 2 → 3、5、6、7 | [v2 知识库快照、证据清单和复跑命令](../database/snapshots/atc-role1-full-20261208-v2/README.md) | 真实可跑，待接收方复跑 |
 | D（短查询） | 2 → 5、6、7 | [短查询接口、10 条对照和证据回查演示](../database/examples/role1_v2/README.md) | 真实可跑，待接收方复跑 |
 | D（查询效率） | 2 → 5、6、7 | [固定快照的查询效率对照](../database/examples/role1_v2/README.md#同一快照的查询效率) | 真实可跑，待接收方复跑 |
+| D（批量回查） | 2 → 5、6、7 | [v1.2 批量原文接口与复跑](../database/examples/role1_v2/README.md#批量回查关联证据) | 真实可跑，待接收方复跑 |
 
 交付时填写分支与提交、复跑命令、预期结果和已知缺口。接收方追加测试环境与复跑结果。
 
@@ -30,3 +31,9 @@
 - 交付分支为 `role2/database-v2`，改动见 [查询提速提交 `b554172`](https://github.com/Guodenaite/atc-knowledge-workbench/commit/b55417234b6452f2928c9d92c5bb7181145418a4)。
 - 在 `database/` 运行 `python -X utf8 -B -m examples.role1_v2.replay` 和 `python -X utf8 -B -m unittest discover -s tests -v`，验证查询结果、重号处理与证据回查。预期 10 项接口测试通过。
 - 同一 v2 快照的 11 个对照场景返回一致。Windows 本机上，民航法第 34 条查询的中位耗时从 9.70 ms 降到 4.30 ms。接收方实测结果待补。
+
+## 2 号关键词优化与批量回查
+
+- 交付分支为 `role2/database-v2`，改动见 [v1.2 提交 `a1d1d0c`](https://github.com/Guodenaite/atc-knowledge-workbench/commit/a1d1d0c1055c2ce72be19578535fc6eab4e4b79a)。
+- 5、6 号可将关联的 `evidence_ids` 一次传给 `/evidence-batch`，按 `data.items` 打开原文，按 `data.missing_ids` 处理缺失编号。 [接口输入与输出](../database/README.md#批量证据回查)
+- 7 号在 `database/` 执行 `python -X utf8 -B -m examples.role1_v2.replay` 和 `python -X utf8 -B -m unittest discover -s tests -v`。预期空管规则第 5 条关联的 3 条原文与逐条查询一致，12 项接口测试通过。接收方独立复跑待补。
