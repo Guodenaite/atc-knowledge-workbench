@@ -53,6 +53,19 @@ HTTP 200。`data.status` 为 `matched`，`data.scope` 如下。
 
 `data.hits[0].evidence` 的编号是 `MHL-2025-034-001`，并带有 `original_text`、`locator` 和 `version.source_url`。只输入「第31条」时，`data.status` 为 `needs_input`，`data.choices` 给出 `KGZ / KGZ-2022` 和 `MHL / MHL-2025`，`hits` 为空。选择民航法后，重发 `{"query":"第31条","document_id":"MHL"}`，得到 `MHL-2025-031-001`。 [字段定义](../../README.md#短查询与重号处理)
 
+## 同一快照的查询效率
+
+统计 Windows 本机 Python 接口的耗时中位数。v1.1 基线与优化版固定同一份 v2 SQLite 快照。预热后交替测量两个版本，每个版本每个场景执行 80 次。11 个场景的完整返回逐项一致。 [基线提交 `eaf5119`](https://github.com/Guodenaite/atc-knowledge-workbench/commit/eaf51196c711fe3e637c273870cb04d651f01cbe)
+
+| 场景 | SQLite 连接数 | 构造的候选证据数 | 耗时中位数 |
+| --- | --- | --- | --- |
+| 民航法第34条 | 3 → 1 | 23 → 1 | 9.70 → 4.30 ms |
+| 第31条，候选上限设为 1 | 3 → 1 | 49 → 2 | 11.09 → 4.44 ms |
+| 查民航法第 31 条的邻接条款 | 3 → 1 | 49 → 1 | 10.34 → 3.65 ms |
+| 空管规则 区域管制服务 | 4 → 1 | 26 → 26 | 13.37 → 6.81 ms |
+
+查询复用一次只读连接。SQLite 先按版本、条号或关联范围选出条款，再读取候选证据。第 31 条的两份候选来自不同法规，重号判断使用完整候选。
+
 ## 现场演示关联回查
 
 **输入「民航法第31条」 → 查出向关联 → 回查第三十四条 → 打开官文。**

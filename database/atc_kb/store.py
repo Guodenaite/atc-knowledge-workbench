@@ -1,11 +1,12 @@
 """SQLite catalog of immutable, named knowledge snapshots."""
 
 from collections import defaultdict
-from contextlib import closing, contextmanager
+from contextlib import ExitStack, closing, contextmanager
 from hashlib import sha256
 import json
 from pathlib import Path
 import sqlite3
+from threading import local
 from typing import Iterator
 
 from .bundle import validate_source
@@ -13,6 +14,7 @@ from .contracts import (
     Counts, Direction, Document, Evidence, FieldIssue, KBError, Locator, Relation,
     SearchFilters, Snapshot, SourceBundle, Version, normalize,
 )
+from .lookup import normalize_article
 
 
 APPLICATION_ID = 0x4154434B
@@ -107,6 +109,27 @@ FROM evidence AS e
 JOIN clauses AS c ON (c.snapshot_id, c.clause_id) = (e.snapshot_id, e.clause_id)
 JOIN versions AS v ON (v.snapshot_id, v.version_id) = (c.snapshot_id, c.version_id)
 JOIN documents AS d ON (d.snapshot_id, d.document_id) = (v.snapshot_id, v.document_id)
+"""
+
+CANDIDATE_FILTERS = {
+    "document_id": """c.version_id IN (
+        SELECT version_id FROM versions
+        WHERE snapshot_id = :snapshot_id AND document_id = :document_id
+    )""",
+    "version_id": "c.version_id = :version_id",
+    "article_no": "c.article_no = :article_no",
+    "applies_to": "instr(c.applies_to, :applies_to) > 0",
+    "condition": "instr(c.conditions, :condition) > 0",
+}
+
+RELATED_CLAUSES = """
+c.clause_id <> :related_to_clause_id AND c.clause_id IN (
+    SELECT to_clause_id FROM relations
+    WHERE snapshot_id = :snapshot_id AND from_clause_id = :related_to_clause_id
+    UNION
+    SELECT from_clause_id FROM relations
+    WHERE snapshot_id = :snapshot_id AND to_clause_id = :related_to_clause_id
+)
 """
 
 
@@ -214,9 +237,17 @@ def pack_evidence(row: sqlite3.Row) -> Evidence:
     )
 
 
+def require_clause(db: sqlite3.Connection, snapshot_id: str, clause_id: str) -> None:
+    if db.execute(
+        "SELECT 1 FROM clauses WHERE snapshot_id = ? AND clause_id = ?", (snapshot_id, clause_id),
+    ).fetchone() is None:
+        raise KBError("clause_not_found", f"找不到条款 {clause_id}")
+
+
 class SQLiteCatalog:
     def __init__(self, path: str | Path):
         self.path = Path(path).resolve()
+        self._reads = local()
 
     def import_source(self, raw: bytes | str) -> Snapshot:
         bundle = validate_source(raw)
@@ -245,10 +276,36 @@ class SQLiteCatalog:
             raise KBError("storage_unavailable", "无法读写知识库目录") from error
 
     @contextmanager
-    def _reader(self) -> Iterator[sqlite3.Connection]:
+    def _open_reader(self) -> Iterator[sqlite3.Connection]:
         with self._connection() as db:
             create_or_check(db)
             yield db
+
+    @contextmanager
+    def read_session(self) -> Iterator[None]:
+        """Reuse a read-only connection within one synchronous service call."""
+        if hasattr(self._reads, "stack"):
+            yield
+            return
+        with ExitStack() as stack:
+            self._reads.stack = stack
+            self._reads.connection = None
+            try:
+                yield
+            finally:
+                del self._reads.connection
+                del self._reads.stack
+
+    @contextmanager
+    def _reader(self) -> Iterator[sqlite3.Connection]:
+        stack = getattr(self._reads, "stack", None)
+        if stack is None:
+            with self._open_reader() as db:
+                yield db
+            return
+        if self._reads.connection is None:
+            self._reads.connection = stack.enter_context(self._open_reader())
+        yield self._reads.connection
 
     def check(self) -> None:
         with self._reader():
@@ -289,26 +346,38 @@ class SQLiteCatalog:
         return pack_evidence(row)
 
     def candidates(self, snapshot_id: str, filters: SearchFilters) -> tuple[Evidence, ...]:
+        if filters.related_to_clause_id is not None:
+            filters = filters.model_copy(update={"related_to_clause_id": None})
+        return self.matching_candidates(snapshot_id, filters)
+
+    def matching_candidates(
+        self, snapshot_id: str, filters: SearchFilters, *, normalized_article_no: str | None = None,
+    ) -> tuple[Evidence, ...]:
+        parameters = {"snapshot_id": snapshot_id, **filters.model_dump(exclude_none=True)}
+        predicates = [sql for field, sql in CANDIDATE_FILTERS.items() if field in parameters]
+
         with self._reader() as db:
-            rows = db.execute(
-                EVIDENCE_SELECT + """
-                WHERE e.snapshot_id = :snapshot_id
-                  AND (:document_id IS NULL OR d.document_id = :document_id)
-                  AND (:version_id IS NULL OR c.version_id = :version_id)
-                  AND (:article_no IS NULL OR c.article_no = :article_no)
-                  AND (:applies_to IS NULL OR instr(c.applies_to, :applies_to) > 0)
-                  AND (:condition IS NULL OR instr(c.conditions, :condition) > 0)
-                """,
-                {"snapshot_id": snapshot_id, **filters.model_dump()},
-            )
+            anchor = filters.related_to_clause_id
+            if anchor is not None:
+                require_clause(db, snapshot_id, anchor)
+                predicates.append(RELATED_CLAUSES)
+            if normalized_article_no is not None:
+                db.create_function("kb_article_label", 1, normalize_article, deterministic=True)
+                predicates.append("kb_article_label(c.article_no) = :normalized_article_no")
+                parameters["normalized_article_no"] = normalized_article_no
+            sql = EVIDENCE_SELECT + " WHERE e.snapshot_id = :snapshot_id"
+            if predicates:
+                clause_where = " AND ".join(predicates)
+                sql += f""" AND e.clause_id IN (
+                    SELECT c.clause_id FROM clauses AS c
+                    WHERE c.snapshot_id = :snapshot_id AND {clause_where}
+                )"""
+            rows = db.execute(sql, parameters)
             return tuple(pack_evidence(row) for row in rows)
 
     def relations(self, snapshot_id: str, clause_id: str, direction: Direction) -> tuple[Relation, ...]:
         with self._reader() as db:
-            if db.execute(
-                "SELECT 1 FROM clauses WHERE snapshot_id = ? AND clause_id = ?", (snapshot_id, clause_id),
-            ).fetchone() is None:
-                raise KBError("clause_not_found", f"找不到条款 {clause_id}")
+            require_clause(db, snapshot_id, clause_id)
             rows = db.execute(
                 """SELECT r.relation_id, r.from_clause_id, r.to_clause_id, r.relation_type, s.evidence_id
                 FROM relations AS r
