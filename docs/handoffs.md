@@ -8,3 +8,7 @@
 | B | 4 → 5、6 | [模型网关、菜单状态与错误格式](../services/models/README.md)，[接口样例](../contracts/models.example.json)；`python -B -m atc_models serve` 后在 `127.0.0.1:8766` 调用 | 模拟可跑：`mock` 可用；云端与服务器模型待配置密钥和隧道后转为真实可跑 |
 
 交付时填写分支与提交、复跑命令、预期结果和已知缺口。接收方追加测试环境与复跑结果。
+
+## 4 → 6 模型网关联调
+
+6 号在 `role6/desktop-demo` 合入 4 号的 `d486cfd`，已从阅读台“联调会话”复跑。按根目录 README 启动两个服务，选择 mock 并发送消息。浏览器实测拉取 5 个菜单项，按 status 禁用不可用项。实测调用 `bb7c30ea2cba` 返回 HTTP 200、actual_model=mock，对应日志 model_id=mock 且 ok=true。模拟断连后可刷新恢复，离线引文示例可独立运行。这里验收的是本机网关与桌面间的 mock 调用。
