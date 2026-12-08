@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "atc-kb"
-version = "1.1.0"
+version = "1.2.0"
 description = "Versioned knowledge and evidence interface for the air-traffic workbench"
 requires-python = ">=3.11"
 dependencies = ["pydantic>=2.8,<3"]

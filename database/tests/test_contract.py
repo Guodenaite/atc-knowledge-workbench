@@ -12,7 +12,11 @@ from urllib.request import Request, urlopen
 from wsgiref.simple_server import WSGIRequestHandler, make_server
 from wsgiref.validate import validator
 
-from atc_kb import KBError, KnowledgeBase, LookupRequest, SQLiteCatalog, SearchFilters, SearchRequest, validate_source
+from atc_kb import (
+    EvidenceBatchRequest, KBError, KnowledgeBase, LookupRequest, SQLiteCatalog, SearchFilters, SearchRequest,
+    validate_source,
+)
+from atc_kb import store
 from atc_kb.http import create_app
 from atc_kb.openapi import DIGEST_HEADER, openapi_document, source_bundle_schema
 from atc_kb.store import insert_bundle
@@ -79,6 +83,32 @@ class ContractTest(unittest.TestCase):
         self.assertEqual(self.kb.relations(self.id, "cl-law-v2-a2").data, ())
         missing = SearchRequest(mode="structured", filters=SearchFilters(related_to_clause_id="missing"))
         self.assert_error("clause_not_found", self.kb.search, self.id, missing)
+
+    def test_keyword_ranking_only_assembles_returned_evidence(self):
+        query = SearchRequest(mode="structured", query="施行", top_k=1)
+        with patch.object(store, "pack_evidence", wraps=store.pack_evidence) as packed:
+            hit, = self.kb.search(self.id, query).data.hits
+            self.assertEqual(hit.evidence.evidence_id, "law-v1-a2")
+            self.assertEqual(hit.match.text_terms, ("施行",))
+            self.assertEqual(packed.call_count, 1)
+
+            miss = SearchRequest(mode="text", query="库中没有的词")
+            self.assertEqual(self.kb.search(self.id, miss).data.hits, ())
+            self.assertEqual(packed.call_count, 1)
+
+    def test_evidence_batch_preserves_input_order_and_reports_missing_ids(self):
+        request = EvidenceBatchRequest(evidence_ids=("law-v2-a2", "missing", "atm-v1-a3", "law-v2-a2", "missing"))
+        with patch.object(sqlite3, "connect", wraps=sqlite3.connect) as connect:
+            result = self.kb.evidence_batch(self.id, request, expected_sha256=self.snapshot.content_sha256)
+            self.assertEqual(connect.call_count, 1)
+        self.assertEqual(result.snapshot, self.snapshot)
+        self.assertEqual(result.data.missing_ids, ("missing",))
+        self.assertEqual(result.data.items, tuple(
+            self.kb.evidence(self.id, identifier).data for identifier in ("law-v2-a2", "atm-v1-a3")
+        ))
+        unknown = self.kb.evidence_batch(self.id, EvidenceBatchRequest(evidence_ids=("missing",))).data
+        self.assertEqual(unknown.items, ())
+        self.assertEqual(unknown.missing_ids, ("missing",))
 
     def test_lookup_keeps_version_choices_before_limiting_hits(self):
         query = "《民航法》第２条"
@@ -234,6 +264,17 @@ class ContractTest(unittest.TestCase):
                 response = call(base + "/search", body=args)
                 self.assertEqual(response, self.kb.search(self.id, SearchRequest(**args)).model_dump(mode="json"))
                 self.assertEqual(call(base + "/evidence/atm-v1-a3")["data"], response["data"]["hits"][0]["evidence"])
+                batch = {"evidence_ids": ["law-v2-a2", "missing", "atm-v1-a3", "law-v2-a2"]}
+                self.assertEqual(
+                    call(base + "/evidence-batch", body=batch),
+                    self.kb.evidence_batch(self.id, EvidenceBatchRequest(**batch)).model_dump(mode="json"),
+                )
+                for ids in ([], ["atm-v1-a3"] * 101, ["bad evidence"]):
+                    invalid = call(base + "/evidence-batch", body={"evidence_ids": ids}, expected=400)
+                    self.assertEqual(invalid["error"]["code"], "invalid_request")
+                self.assertEqual(call(base + "/evidence-batch", body=batch, sha="0" * 64, expected=409)["error"]["code"],
+                                 "snapshot_mismatch")
+                self.assertEqual(call(base + "/evidence-batch", expected=405)["error"]["code"], "method_not_allowed")
                 short_query = {"query": "民航法第2条", "top_k": 1}
                 short_result = call(base + "/lookup", body=short_query)
                 self.assertEqual(short_result, self.kb.lookup(self.id, LookupRequest(**short_query)).model_dump(mode="json"))

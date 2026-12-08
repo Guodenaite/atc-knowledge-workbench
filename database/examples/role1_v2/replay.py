@@ -5,7 +5,7 @@ from dataclasses import dataclass
 import json
 from pathlib import Path
 
-from atc_kb import KnowledgeBase, LookupRequest, SearchRequest, SQLiteCatalog
+from atc_kb import EvidenceBatchRequest, KnowledgeBase, LookupRequest, SearchRequest, SQLiteCatalog
 
 
 SNAPSHOT_ID = "atc-role1-full-20261208-v2"
@@ -79,6 +79,14 @@ def main() -> None:
     assert target.clause_id == relation.to_clause_id and target.version == version
     assert target.article_no == "第三十四条" and target.locator.paragraph
 
+    rule_clause = "KGZ-2022-005"
+    links = kb.relations(SNAPSHOT_ID, rule_clause, "outgoing", **pin).data
+    batch_ids = tuple(dict.fromkeys(identifier for link in links for identifier in link.evidence_ids))
+    assert set(batch_ids) == {"KGZ-2022-005-001", "KGZ-2022-006-001", "MHL-2025-086-001"}
+    batch = kb.evidence_batch(SNAPSHOT_ID, EvidenceBatchRequest(evidence_ids=batch_ids), **pin).data
+    assert batch.missing_ids == ()
+    assert batch.items == tuple(kb.evidence(SNAPSHOT_ID, identifier, **pin).data for identifier in batch_ids)
+
     print(json.dumps({
         "snapshot": snapshot.model_dump(mode="json"),
         "top_k": TOP_K,
@@ -88,6 +96,12 @@ def main() -> None:
             "start_evidence_id": hit.evidence.evidence_id,
             "relation": relation.model_dump(mode="json"),
             "target_evidence": target.model_dump(mode="json"),
+        },
+        "batch_evidence": {
+            "clause_id": rule_clause,
+            "requested_ids": batch_ids,
+            "returned_ids": [item.evidence_id for item in batch.items],
+            "missing_ids": batch.missing_ids,
         },
     }, ensure_ascii=False, indent=2))
 

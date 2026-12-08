@@ -66,6 +66,8 @@ HTTP 200。`data.status` 为 `matched`，`data.scope` 如下。
 
 查询复用一次只读连接。SQLite 先按版本、条号或关联范围选出条款，再读取候选证据。第 31 条的两份候选来自不同法规，重号判断使用完整候选。
 
+v1.2 在一次排序中复用相同元数据的规范化结果，排出 `top_k` 后才组装完整证据。实测「空管规则 区域管制服务」仍返回 `KGZ-2022-006-001`，检索规范化调用从 190 次降到 69 次，完整证据组装从 26 条降到 1 条。同机各测 80 次，Python 接口耗时中位数从 7.51 ms 降到 7.12 ms。 [v1.1 对照基线](https://github.com/Guodenaite/atc-knowledge-workbench/commit/22350926e7947b2089964ae18a19d897eccd6677)
+
 ## 现场演示关联回查
 
 **输入「民航法第31条」 → 查出向关联 → 回查第三十四条 → 打开官文。**
@@ -92,3 +94,17 @@ $link.evidence_ids | ForEach-Object {
     (Invoke-RestMethod "$kb/evidence/$_" -Headers $pin).data
 } | Where-Object clause_id -EQ $link.to_clause_id | ConvertTo-Json -Depth 6
 ```
+
+## 批量回查关联证据
+
+沿用上面的 `$kb` 和 `$pin`，先取空管规则第五条的出向关联，然后一次取回 3 条原文。`data.items` 中分别对应空管规则第五条、第六条和民航法第八十六条，`data.missing_ids` 为空。
+
+```powershell
+$links = (Invoke-RestMethod "$kb/clauses/KGZ-2022-005/relations?direction=outgoing" -Headers $pin).data
+$ids = @($links | ForEach-Object { $_.evidence_ids })
+$body = @{ evidence_ids = $ids } | ConvertTo-Json
+$batch = Invoke-RestMethod "$kb/evidence-batch" -Method Post -Headers $pin -ContentType 'application/json; charset=utf-8' -Body $body
+$batch.data.items | Select-Object evidence_id, article_no, locator, version
+```
+
+`python -X utf8 -B -m examples.role1_v2.replay` 会核对这 3 条完整证据与逐条回查结果一致。

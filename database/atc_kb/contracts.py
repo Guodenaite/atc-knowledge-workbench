@@ -193,6 +193,15 @@ class Evidence(ContractModel):
     exceptions: Text | None
 
 
+class EvidenceBatchRequest(ContractModel):
+    evidence_ids: Annotated[tuple[Identifier, ...], Field(min_length=1, max_length=100)]
+
+
+class EvidenceBatchResult(ContractModel):
+    items: tuple[Evidence, ...]
+    missing_ids: tuple[Identifier, ...]
+
+
 class SearchFilters(ContractModel):
     document_id: Identifier | None = None
     version_id: Identifier | None = None
@@ -276,4 +285,5 @@ SearchResponse = Result[SearchResult]
 LookupResponse = Result[LookupResult]
 VersionsResponse = Result[tuple[Version, ...]]
 EvidenceResponse = Result[Evidence]
+EvidenceBatchResponse = Result[EvidenceBatchResult]
 RelationsResponse = Result[tuple[Relation, ...]]
