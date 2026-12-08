@@ -2,18 +2,22 @@
 
 from dataclasses import dataclass
 from typing import TypeVar
+from urllib.parse import urlencode
 
 import httpx
 from pydantic import BaseModel, ValidationError
 
 from contracts import (
     Evidence,
+    EvidenceBatch,
     LookupResult,
     ModelMenu,
     ModelReply,
+    Relation,
     SearchResult,
     Snapshot,
     SnapshotResult,
+    Version,
 )
 
 
@@ -81,20 +85,21 @@ class Upstreams:
             raise ServiceError(502, "kb_snapshot_mismatch", "知识库返回了不同的快照。")
         return snapshot
 
-    def search(self, snapshot: Snapshot, query: str) -> SearchResult:
+    def search(self, snapshot: Snapshot, query: str, *, version_id: str | None = None) -> SearchResult:
         path = self.snapshot_path(snapshot.snapshot_id)
         body = {"query": query, "top_k": 3}
+        filters = {"version_id": version_id} if version_id else {}
         try:
             return self.request(
                 "kb", "POST", f"{path}/lookup", SnapshotResult[LookupResult],
-                body=body, snapshot=snapshot,
+                body={**body, **filters}, snapshot=snapshot,
             ).data
         except ServiceError as error:
             if error.code != "kb_route_not_found":
                 raise
         return self.request(
             "kb", "POST", f"{path}/search", SnapshotResult[SearchResult],
-            body={**body, "mode": "structured"}, snapshot=snapshot,
+            body={**body, "mode": "structured", "filters": filters}, snapshot=snapshot,
         ).data
 
     def get_evidence(self, snapshot: Snapshot, evidence_id: str) -> Evidence:
@@ -102,6 +107,57 @@ class Upstreams:
         return self.request(
             "kb", "GET", path, SnapshotResult[Evidence], snapshot=snapshot,
         ).data
+
+    def get_evidence_batch(self, snapshot: Snapshot, ids: list[str]) -> EvidenceBatch:
+        items: list[Evidence] = []
+        missing: list[str] = []
+        for start in range(0, len(ids), 100):
+            requested = ids[start:start + 100]
+            try:
+                result = self.request(
+                    "kb", "POST", f"{self.snapshot_path(snapshot.snapshot_id)}/evidence-batch",
+                    SnapshotResult[EvidenceBatch], body={"evidence_ids": requested}, snapshot=snapshot,
+                ).data
+            except ServiceError as error:
+                if error.code != "kb_route_not_found":
+                    raise
+                result = self._get_evidence_one_by_one(snapshot, requested)
+            reported = [item.evidence_id for item in result.items] + result.missing_ids
+            if sorted(reported) != sorted(requested):
+                raise ServiceError(502, "kb_evidence_mismatch", "知识库回查的证据编号与请求不符。")
+            items.extend(result.items)
+            missing.extend(result.missing_ids)
+        return EvidenceBatch(items=items, missing_ids=missing)
+
+    def _get_evidence_one_by_one(self, snapshot: Snapshot, ids: list[str]) -> EvidenceBatch:
+        items = []
+        missing = []
+        for evidence_id in ids:
+            try:
+                items.append(self.get_evidence(snapshot, evidence_id))
+            except ServiceError as error:
+                if error.code != "kb_evidence_not_found":
+                    raise
+                missing.append(evidence_id)
+        return EvidenceBatch(items=items, missing_ids=missing)
+
+    def relations(self, snapshot: Snapshot, clause_id: str) -> list[Relation]:
+        return self.request(
+            "kb", "GET", f"{self.snapshot_path(snapshot.snapshot_id)}/clauses/{clause_id}/relations?direction=outgoing",
+            SnapshotResult[list[Relation]], snapshot=snapshot,
+        ).data
+
+    def versions(self, snapshot: Snapshot, document: str) -> list[Version]:
+        query = urlencode({"document": document})
+        try:
+            return self.request(
+                "kb", "GET", f"{self.snapshot_path(snapshot.snapshot_id)}/versions?{query}",
+                SnapshotResult[list[Version]], snapshot=snapshot,
+            ).data
+        except ServiceError as error:
+            if error.code != "kb_document_not_found":
+                raise
+            return []
 
     def model_menu(self) -> ModelMenu:
         return self.request("gateway", "GET", "/v1/models", ModelMenu)

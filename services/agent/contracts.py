@@ -48,10 +48,25 @@ class Evidence(BaseModel):
     model_config = ConfigDict(extra="allow")
 
     evidence_id: Identifier
+    clause_id: Identifier
+    article_no: Text
     original_text: str = Field(min_length=1)
     document: Document
     version: Version
     locator: Locator
+
+
+class EvidenceBatch(BaseModel):
+    items: list[Evidence]
+    missing_ids: list[Identifier]
+
+
+class Relation(BaseModel):
+    from_clause_id: Identifier
+    to_clause_id: Identifier
+    relation_type: Text
+    evidence_ids: list[Identifier] = Field(min_length=1)
+    review_status: Literal["confirmed", "pending"]
 
 
 class Hit(BaseModel):
@@ -101,6 +116,8 @@ class DraftAnswer(BaseModel):
     index: int = Field(strict=True, ge=1)
     text: Text
     evidence_ids: list[Identifier]
+    needs_input: Text | None = None
+    followup_query: Annotated[Text, Field(max_length=2048)] | None = None
 
 
 class ModelDraft(BaseModel):
