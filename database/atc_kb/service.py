@@ -1,7 +1,7 @@
 """Knowledge query interface shared by callers and transport adapters."""
 
 from contextlib import nullcontext
-from functools import wraps
+from functools import lru_cache, wraps
 from typing import Callable, Concatenate, ParamSpec, Protocol, TypeVar
 
 from pydantic import TypeAdapter, ValidationError
@@ -33,6 +33,7 @@ ID_ARGUMENT = TypeAdapter(Identifier)
 SHA_ARGUMENT = TypeAdapter(Sha256)
 TEXT_ARGUMENT = TypeAdapter(Text)
 DIRECTION_ARGUMENT = TypeAdapter(Direction)
+QUERY_CACHE_SIZE = 64
 
 
 def with_read_session(
@@ -64,6 +65,8 @@ def query_terms(query: str | None) -> tuple[str, ...]:
 class KnowledgeBase:
     def __init__(self, store: ReadStore):
         self.store = store
+        self._cached_search = lru_cache(maxsize=QUERY_CACHE_SIZE)(self._search)
+        self._cached_lookup = lru_cache(maxsize=QUERY_CACHE_SIZE)(self._lookup)
 
     def snapshot(self, snapshot_id: str, *, expected_sha256: str | None = None) -> Snapshot:
         identifier = validate_argument(ID_ARGUMENT, "snapshot_id", snapshot_id)
@@ -147,8 +150,17 @@ class KnowledgeBase:
         return RelationsResponse(snapshot=snapshot, data=self.store.relations(snapshot_id, identifier, direction))
 
     def _candidates(
-        self, snapshot_id: str, filters: SearchFilters, *, has_terms: bool, normalized_article_no: str | None = None,
+        self, snapshot: Snapshot, filters: SearchFilters, *, has_terms: bool, normalized_article_no: str | None = None,
     ) -> tuple[SearchCandidate, ...]:
+        snapshot_id = snapshot.snapshot_id
+        if normalized_article_no is not None:
+            article_candidates = getattr(self.store, "article_candidates", None)
+            if article_candidates is not None:
+                records = article_candidates(
+                    snapshot, normalized_article_no, document_id=filters.document_id, version_id=filters.version_id,
+                )
+                return tuple(SearchCandidate.from_evidence(record) for record in records)
+
         if has_terms and normalized_article_no is None:
             search_candidates = getattr(self.store, "search_candidates", None)
             if search_candidates is not None:
@@ -190,10 +202,14 @@ class KnowledgeBase:
         self, snapshot_id: str, request: SearchRequest, *, expected_sha256: str | None = None,
     ) -> SearchResponse:
         snapshot = self.snapshot(snapshot_id, expected_sha256=expected_sha256)
+        return self._cached_search(snapshot, request)
+
+    def _search(self, snapshot: Snapshot, request: SearchRequest) -> SearchResponse:
+        snapshot_id = snapshot.snapshot_id
         structured = request.mode == "structured"
         terms = query_terms(request.query)
         synonyms = self.store.synonyms(snapshot_id) if structured and terms and snapshot.counts.synonyms else {}
-        candidates = self._candidates(snapshot_id, request.filters, has_terms=bool(terms))
+        candidates = self._candidates(snapshot, request.filters, has_terms=bool(terms))
         hits = self._rank_hits(snapshot_id, candidates, terms, structured, synonyms, request.top_k)
         return SearchResponse(snapshot=snapshot, data=SearchResult(request=request, hits=hits))
 
@@ -202,6 +218,10 @@ class KnowledgeBase:
         self, snapshot_id: str, request: LookupRequest, *, expected_sha256: str | None = None,
     ) -> LookupResponse:
         snapshot = self.snapshot(snapshot_id, expected_sha256=expected_sha256)
+        return self._cached_lookup(snapshot, request)
+
+    def _lookup(self, snapshot: Snapshot, request: LookupRequest) -> LookupResponse:
+        snapshot_id = snapshot.snapshot_id
         article_no, keywords, named = interpret_query(request.query, self.store.documents(snapshot_id))
         scope = LookupScope(
             document_id=request.document_id, version_id=request.version_id, article_no=article_no, keywords=keywords,
@@ -227,7 +247,7 @@ class KnowledgeBase:
 
         filters = SearchFilters(document_id=scope.document_id, version_id=scope.version_id)
         terms = query_terms(keywords)
-        candidates = self._candidates(snapshot_id, filters, has_terms=bool(terms), normalized_article_no=article_no)
+        candidates = self._candidates(snapshot, filters, has_terms=bool(terms), normalized_article_no=article_no)
         if named_ids is not None and len(named_ids) > 1:
             candidates = tuple(row for row in candidates if row.document.document_id in named_ids)
 
