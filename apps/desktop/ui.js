@@ -37,135 +37,205 @@ function answerRow(title, body, evidence) {
   for (const item of evidence) article.append(citation(item));
   return article;
 }
-const topics = {
-  services: {
-    title: "服务和管制如何分类？",
-    entries: [
-      ["第五条", "空中交通服务", "空中交通管制服务、飞行情报服务、告警服务"],
-      ["第六条", "空中交通管制服务", "机场管制服务、进近管制服务、区域管制服务"]
-    ]
-  },
-  management: {
-    title: "空管涵盖哪些工作？",
-    entries: [["第四条", "管理范围", "空中交通服务、空中交通流量管理、空域管理"]]
+const snapshot = "atc-role1-full-20261208-v2";
+const body = byId("desk-body");
+const field = byId("source-query");
+const tabs = [...document.querySelectorAll("[data-view]")];
+let catalog, questions, current = "laws", revision = 0;
+let activeSource, lastClaim = "", lastQuestion = "";
+const shelfKey = "atc-topic-notes-v1";
+function button(label, action, className = "action") {
+  const b = text("button", label, className);
+  b.type = "button";
+  b.onclick = action;
+  return b;
+}
+function heading(title, meta = "") {
+  byId("desk-title").textContent = title;
+  byId("desk-meta").textContent = meta;
+  body.replaceChildren();
+}
+function sources(bundle) {
+  return bundle.evidence.map(e => {
+    const c = bundle.clauses.find(x => x.clause_id === e.clause_id);
+    const version = bundle.versions.find(x => x.version_id === c.version_id);
+    return {...e, article_no:c.article_no, version, document:bundle.documents.find(d => d.document_id === version.document_id)};
+  });
+}
+function inspect(item, claim = "") {
+  activeSource = item;
+  lastClaim = claim;
+  navigate("proof", true);
+}
+function row(item, claim = "") {
+  const block = document.createElement("article");
+  block.className = "law-row";
+  block.append(text("small", item.document.aliases.at(-1) + " · " + item.article_no),
+    text("p", claim || item.original_text.split("。")[0] + "。"),
+    citation(item), button("核对依据 ↗", () => inspect(item, claim)));
+  return block;
+}
+function catalogView() {
+  heading("法规目录", catalog.length + " 条收录条款");
+  const list = document.createElement("div");
+  list.className = "volumes";
+  for (const version of new Set(catalog.map(e => e.version.version_id))) {
+    const items = catalog.filter(e => e.version.version_id === version);
+    const first = items[0];
+    const fullTitle = first.document.title.split("》")[0].replace("《","");
+    const b = button("", () => {
+      heading(fullTitle, items.length + " 条");
+      body.append(button("← 法规目录", catalogView), ...items.map(item => row(item)));
+    },"volume");
+    b.append(text("small",first.version.version_label),text("strong",fullTitle),text("span",items.length + " 条　↗"));
+    list.append(b);
   }
-};
-function preference(key, value) {
+  body.append(list);
+}
+async function lookup(query, version) {
+  const request = ++revision;
+  heading(query, "查询中…");
+  const params = new URLSearchParams({q:query});
+  if (version) params.set("version",version);
   try {
-    if (value === undefined) return localStorage.getItem("atc-reader-" + key);
-    localStorage.setItem("atc-reader-" + key, value);
-  } catch { return null; }
-}
-const trace = byId("trace");
-const traceButton = byId("toggle-trace");
-function openTrace(open) {
-  trace.hidden = !open;
-  byId("reading").classList.toggle("inspecting", open);
-  traceButton.setAttribute("aria-expanded", String(open));
-  traceButton.title = open ? "收起出处" : "查看出处";
-  traceButton.setAttribute("aria-label", traceButton.title);
-  preference("trace-open", String(open));
-}
-traceButton.onclick = () => {
-  openTrace(trace.hidden);
-  if (!trace.hidden && window.matchMedia("(max-width:850px)").matches) {
-    trace.scrollIntoView({block:"start"});
-    byId("close-trace").focus({preventScroll:true});
+    const result = await read("/api/lookup?" + params);
+    if (request !== revision) return;
+    const {status,hits,choices} = result.data;
+    if (status === "needs_input") {
+      heading(query, "请选择法规");
+      body.append(...choices.map(c=>button(c.document_title,()=>lookup(query,c.version_id))));
+    } else {
+      heading(query, hits.length + " 条结果");
+      body.append(...hits.map(h=>row(h.evidence)));
+      if (!hits.length) body.append(text("p","未找到对应条款，可改用条号或法规名称。"));
+    }
+  } catch {
+    if (request === revision) {
+      heading(query,"查询服务暂不可用");
+      body.append(button("重试",()=>lookup(query,version)),button("浏览收录原文",catalogView));
+    }
   }
-};
-byId("close-trace").onclick = () => { openTrace(false); traceButton.focus(); };
-const size = byId("trace-size");
-size.value = preference("trace-width") || "340";
-function resizeTrace() { byId("reading").style.setProperty("--trace-width", size.value + "px"); }
-resizeTrace();
-size.oninput = () => { resizeTrace(); preference("trace-width", size.value); };
-openTrace(preference("trace-open") === "true");
-
-function renderSources(items) {
-  const strip = byId("source-strip");
-  strip.replaceChildren();
-  byId("trace-evidence").replaceChildren();
-  if (!items.length) {
-    strip.textContent = "暂无引用。";
+}
+function askView(query = "") {
+  heading("法规问答","课程参考问例");
+  const form = document.createElement("form");form.className="save-note";
+  const input=document.createElement("input");input.type="search";input.required=true;input.maxLength=200;input.value=query;input.placeholder="输入问题，或选择下方问例";input.setAttribute("aria-label","法规问题");
+  form.append(input,text("button","提问"));
+  form.onsubmit=event=>{event.preventDefault();const q=input.value.trim();if(q){lastQuestion=q;field.value=q;askView(q);}};
+  body.append(form);
+  const normalize = s => s.replace(/[\s？?。]/gu,"");
+  const sample = query && questions.find(q=>normalize(q.question)===normalize(query));
+  if (sample) {
+    body.append(text("h3",sample.question));
+    for (const part of sample.sub_questions) {
+      const block = document.createElement("article");
+      block.className = "law-row";
+      if(sample.sub_questions.length>1) block.append(text("small",part.text));
+      block.append(text("p",part.reference_conclusion));
+      for (const id of part.gold_evidence_ids) {
+        const e = catalog.find(item=>item.evidence_id===id);
+        if (e) block.append(button(e.article_no + " · 核对依据",()=>inspect(e,part.reference_conclusion)));
+      }
+      body.append(block);
+    }
+  } else if(query) {
+    body.append(text("p","自由问答待接入。可先检索法规，或打开下方参考问例。"),button("用这个问题查法规",()=>{navigate("laws");field.value=query;lookup(query);}));
+  }
+  const list = document.createElement("div");
+  list.className = "question-list";
+  for (const q of questions) list.append(button(q.question,()=>{lastQuestion=q.question;field.value=q.question;askView(q.question);}));
+  body.append(list);
+}
+function loadTopics() {
+  const value = JSON.parse(localStorage.getItem(shelfKey) || "[]");
+  if(!Array.isArray(value)) throw Error("invalid notes");
+  return value;
+}
+function persist(topics) { localStorage.setItem(shelfKey,JSON.stringify(topics)); }
+function proofView() {
+  heading("核对依据",activeSource?.article_no || "");
+  if (!activeSource) {
+    body.append(text("p","选择要核对的条款，或从回答旁的引用进入。"));
+    const select = document.createElement("select");
+    select.setAttribute("aria-label","选择条款");
+    for (const e of catalog) select.add(new Option(e.document.aliases.at(-1)+" · "+e.article_no,e.evidence_id));
+    body.append(select,button("打开原文",()=>inspect(catalog.find(e=>e.evidence_id===select.value))));
     return;
   }
-  const rail = document.createElement("div");
-  rail.className = "strip";
-  for (const item of items) {
-    const button = text("button", item.article_no);
-    button.type = "button";
-    button.title = item.original_text.split("。")[0] + "。";
-    button.onclick = () => {
-      for (const mark of rail.children) mark.setAttribute("aria-pressed", String(mark === button));
-      const source = citation(item);
-      source.open = true;
-      byId("trace-evidence").replaceChildren(source);
-    };
-    rail.append(button);
-  }
-  strip.append(rail);
-  rail.firstElementChild.click();
+  if(lastClaim) body.append(text("h3","待核对的结论"),text("p",lastClaim));
+  const entry = citation(activeSource);
+  entry.open = true;
+  body.append(entry,button("另选条款",()=>{activeSource=null;lastClaim="";proofView();}));
+  const form = document.createElement("form");
+  form.className="save-note";
+  const input = document.createElement("input");
+  input.placeholder="输入或选择专题名";input.required=true;input.maxLength=60;input.setAttribute("aria-label","专题名");
+  const choices=document.createElement("datalist");choices.id="topic-names";
+  try {for(const t of loadTopics()) choices.append(new Option(t.name));}catch{}
+  input.setAttribute("list",choices.id);
+  const submit=text("button","保存到专题"),status=text("small","");
+  status.setAttribute("role","status");
+  form.append(input,choices,submit,status);
+  form.onsubmit=event=>{
+    event.preventDefault();const name=input.value.trim();if(!name)return;
+    try {
+      const topics=loadTopics();let t=topics.find(x=>x.name===name);
+      if(!t){t={name,notes:[]};topics.push(t);}
+      let note=t.notes.find(n=>n.snapshot===snapshot && n.item.evidence_id===activeSource.evidence_id);
+      if(!note){note={snapshot,item:activeSource,claims:[]};t.notes.push(note);}
+      if(lastClaim&&!note.claims.includes(lastClaim)) note.claims.push(lastClaim);
+      persist(topics);status.textContent="已保存至「"+name+"」";
+    } catch {status.textContent="保存失败，请检查浏览器存储权限。";}
+  };
+  body.append(form);
 }
-function classification(entries) {
-  const table = document.createElement("table");
-  table.className = "classification";
-  table.setAttribute("aria-label", "服务分类对照");
-  const body = table.createTBody();
-  for (const [item, heading, summary] of entries) {
-    const row = body.insertRow();
-    const scope = text("th", heading);
-    scope.scope = "row";
-    row.append(scope);
-    row.insertCell().append(text("p", summary), citation(item));
+function topicsView() {
+  heading("我的专题","保存在此浏览器");
+  let topics;
+  try{topics=loadTopics();}catch{body.append(text("p","专题暂时无法读取。"));return;}
+  if(!topics.length){body.append(text("p","核对原文后，可将条款和结论保存到专题。"),button("选一条依据",()=>navigate("proof",true)));return;}
+  for (const t of topics) {
+    const section=document.createElement("details");section.className="law-row";
+    section.append(text("summary",t.name+" · "+t.notes.length+" 条"));
+    for (const n of t.notes) {
+      section.append(text("h3",n.item.document.aliases.at(-1)+" · "+n.item.article_no));
+      for (const claim of n.claims) section.append(text("p",claim));
+      section.append(citation(n.item));
+    }
+    section.append(button("导出学习提纲",()=>{
+      const lines=["# "+t.name];
+      for(const n of t.notes) lines.push("","## "+n.item.document.title+" "+n.item.article_no,...n.claims,"",n.item.original_text,"",n.item.version.version_label,n.item.version.source_url);
+      const url=URL.createObjectURL(new Blob([lines.join("\n")],{type:"text/markdown;charset=utf-8"}));
+      const a=document.createElement("a");a.href=url;a.download=t.name.replace(/[\\/:*?"<>|]/g,"_")+".md";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+    }));
+    body.append(section);
   }
-  return table;
+}
+function navigate(view, reveal=false) {
+  revision++;current=view;
+  for(const tab of tabs) tab.setAttribute("aria-pressed",String(tab.dataset.view===view));
+  const asking=view==="ask";
+  field.placeholder=asking?"输入法规问题":"搜索条号或关键词";
+  field.setAttribute("aria-label",field.placeholder);field.value=asking?lastQuestion:"";
+  if(view==="laws") catalogView();
+  if(asking) askView(lastQuestion);
+  if(view==="proof") proofView();
+  if(view==="topics") topicsView();
+  if(reveal) byId("reading").scrollIntoView({block:"start"});
 }
 async function initReader() {
-  const extracts = await read("/extracts.json");
-  const records = extracts.evidence;
-  const field = byId("source-query");
-  const output = byId("answers");
-  function showTopic(id) {
-    const topic = topics[id];
-    const entries = topic.entries.map(([no, heading, summary]) => [
-      records.find(item => item.article_no === no), heading, summary
-    ]);
-    byId("reader-title").textContent = id === "services" ? "服务与管制" : "空管职责";
-    for (const button of document.querySelectorAll("[data-topic]")) button.setAttribute("aria-pressed", String(button.dataset.topic === id));
-    byId("reader-meta").textContent = "《民用航空空中交通管理规则》 · 总则";
-    output.replaceChildren(id === "services" ? classification(entries) :
-      answerRow(entries[0][1], entries[0][2], [entries[0][0]]));
-    renderSources(entries.map(entry => entry[0]));
-  }
-  function search(query) {
-    const terms = query.normalize("NFKC").trim().split(/\s+/u);
-    const matches = records.filter(item =>
-      terms.every(term => (item.article_no + " " + item.original_text).includes(term)));
-    byId("reader-title").textContent = "查阅「" + query + "」";
-    byId("reader-meta").textContent = "总则 · 第四至六条　/　" + matches.length + " 条结果";
-    for (const button of document.querySelectorAll("[data-topic]")) button.setAttribute("aria-pressed", "false");
-    output.replaceChildren(...matches.map(item => answerRow(
-      item.article_no, item.original_text.split("。")[0] + "。", [item])));
-    if (!matches.length) output.append(text("p", "未找到相关条款。试试「进近」或「告警」。"));
-    renderSources(matches);
-  }
-  function reveal() { byId("reading").scrollIntoView({block:"start"}); }
-  byId("source-search").onsubmit = event => {
-    event.preventDefault();
-    const query = field.value.trim();
-    if (!query) return field.focus();
-    const preset = Object.keys(topics).find(id => topics[id].title === query);
-    if (preset) showTopic(preset); else search(query);
-    reveal();
+  const [bundle,cases]=await Promise.all([read("/catalog.json"),read("/questions.json")]);
+  catalog=sources(bundle);questions=cases;
+  for(const tab of tabs) tab.onclick=()=>navigate(tab.dataset.view,true);
+  byId("source-search").onsubmit=event=>{
+    event.preventDefault();const q=field.value.trim();if(!q)return;
+    if(current==="ask"){lastQuestion=q;askView(q);}
+    else {navigate("laws");field.value=q;lookup(q);}
+    byId("reading").scrollIntoView({block:"start"});
   };
-  for (const button of document.querySelectorAll(".quick button")) button.onclick = () => {
-    const topic = topics[button.dataset.topic];
-    field.value = topic ? topic.title : button.dataset.query;
-    byId("source-search").requestSubmit();
-  };
-  showTopic("services");
+  navigate("laws");
 }
-initReader().catch(err => byId("answers").textContent = "条款载入失败：" + err.message);
+initReader().catch(()=>{heading("法规资料暂时无法读取");body.append(text("p","请刷新重试。"));});
 
 const lab = byId("lab");
 
