@@ -1,0 +1,39 @@
+{
+  "dataset_version": "atc-sft-v1.0",
+  "snapshot_id": "atc-role1-full-20261208-v2",
+  "snapshot_content_sha256": "df61668446d783f29ab6764ef5ad27e14919d874c62879d2659023b2ab70a95a",
+  "built_from": "tools/sample_defs.py",
+  "total": 86,
+  "by_split": {
+    "train": 61,
+    "dev": 25
+  },
+  "by_type": {
+    "single": 18,
+    "cross_clause": 17,
+    "condition_exception": 15,
+    "version": 12,
+    "missing_condition": 12,
+    "out_of_scope": 12
+  },
+  "by_group": {
+    "g-aircraft": 7,
+    "g-service": 3,
+    "g-atm": 4,
+    "g-person": 3,
+    "g-airport": 7,
+    "g-separation": 3,
+    "g-emergency": 4,
+    "g-duty": 4,
+    "g-flight": 9,
+    "g-airspace": 6,
+    "g-version": 9,
+    "g-version-cross": 3,
+    "g-need-input": 12,
+    "g-out": 12
+  },
+  "pairs": 8,
+  "evidence_used": 49,
+  "evidence_total": 49,
+  "content_sha256": "49886436ff6cf47b2f4aff89ab37193d8214ea0bdad022effb91c688e005b80c"
+}

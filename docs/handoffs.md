@@ -11,6 +11,7 @@
 | D（查询效率） | 2 → 5、6、7 | [固定快照的查询效率对照](../database/examples/role1_v2/README.md#同一快照的查询效率) | 真实可跑，待接收方复跑 |
 | D（批量回查） | 2 → 5、6、7 | [v1.2 批量原文接口与复跑](../database/examples/role1_v2/README.md#批量回查关联证据) | 真实可跑，待接收方复跑 |
 | D（索引与缓存） | 2 → 5、6、7 | [条号索引与重复查询对照](../database/examples/role1_v2/README.md#快照条号索引与查询缓存) | 真实可跑，待接收方复跑 |
+| D（训练样本） | 3 → 4、5、7 | [首轮冻结数据及复跑入口](../data/samples/README.md) | 生成、质检与训练格式渲染已复跑，待 4 号试训。 |
 
 交付时填写分支与提交、复跑命令、预期结果和已知缺口。接收方追加测试环境与复跑结果。
 
@@ -71,3 +72,12 @@ python -B -m atc_models serve
 ## 4 → 6 模型网关联调
 
 6 号在 `role6/desktop-demo` 合入 4 号的 `d486cfd`，已从阅读台“联调会话”复跑。按根目录 README 启动两个服务，选择 mock 并发送消息。浏览器实测拉取 5 个菜单项，按 status 禁用不可用项。实测调用 `bb7c30ea2cba` 返回 HTTP 200、actual_model=mock，对应日志 model_id=mock 且 ok=true。模拟断连后可刷新恢复，离线引文示例可独立运行。这里验收的是本机网关与桌面间的 mock 调用。
+
+## 3 号首轮样本交接 · atc-sft-v1.0
+
+基于快照 `atc-role1-full-20261208-v2`。冻结样本共 86 条，训练 61 条、开发 25 条，含 8 组齐证据／缺证据题对。统计分母是快照中的 49 条不同证据，分子按编号去重：作为模型输入提供过 49 条，作为参考答案的正确依据引用过 46 条。具体编号见[质检报告](../data/samples/reports/qc-report.md)。
+
+- **3 号**：当前训练集的 `ask_user` 为 0 条，全部 12 条主动追问样本在开发集。下一版建议新增不同情景组的追问示例到训练集，保留独立开发题，并记录新版本、划分和计数。
+- **4 号**：从 `data/samples/data/train.messages.jsonl` 取小批验证训练、保存、重载和推理，交基座、数据与适配器版本。当前 v1.0 可检查追问表现，不能据此宣称训练集提供过追问示范。
+- **5 号**：`dev_cases_role5.jsonl` 含 17 个联调用例，其中 4 个来自训练划分。适合演示补查、追问和部分回答。
+- **7 号**：按标注规范独立建立终测集。复跑时从 `data/samples/` 依次执行 `python -X utf8 -B tools/build_dataset.py`、`python -X utf8 -B tools/validate_samples.py`、`python -X utf8 -B tools/render_sft.py`。
