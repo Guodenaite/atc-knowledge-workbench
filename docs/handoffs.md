@@ -84,3 +84,7 @@ python -B -m atc_models serve
 - **4 号**：从 `data/samples/data/train.messages.jsonl` 取小批验证训练、保存、重载和推理，交基座、数据与适配器版本。当前 v1.0 可检查追问表现，不能据此宣称训练集提供过追问示范。
 - **5 号**：`dev_cases_role5.jsonl` 含 17 个联调用例，其中 4 个来自训练划分。适合演示补查、追问和部分回答。
 - **7 号**：按标注规范独立建立终测集。复跑时从 `data/samples/` 依次执行 `python -X utf8 -B tools/build_dataset.py`、`python -X utf8 -B tools/validate_samples.py`、`python -X utf8 -B tools/render_sft.py`。
+
+## 5 → 6 首轮会话 · UI 分支联调
+
+本地设计分支合入 5 号 `a064031`。「问问题」中的自由输入与建议问题均通过同源 POST 转发到 Agent 的 `/v1/agent/chat`；请求固定 v2 快照并关闭自动补查。启动步骤见根目录 README。先问“第31条？”，预期为需补充法规，再输入“民航法第31条？空管规则第六条？”。mock 实测得到两个子问、两条对应候选原文和两次回查事件。运行编号 `5448968eff4e45738c0d579b611e59af`。点击候选原文后保存专题，刷新可复开。模拟 503 后已通过重试恢复。mock 候选原文不会作为已证实结论保存。真实模型回答质量与自动补查另行验收。
