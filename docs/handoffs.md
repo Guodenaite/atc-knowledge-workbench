@@ -9,6 +9,7 @@
 | D（短查询） | 2 → 5、6、7 | [短查询接口、10 条对照和证据回查演示](../database/examples/role1_v2/README.md) | 真实可跑，待接收方复跑 |
 | D（查询效率） | 2 → 5、6、7 | [固定快照的查询效率对照](../database/examples/role1_v2/README.md#同一快照的查询效率) | 真实可跑，待接收方复跑 |
 | D（批量回查） | 2 → 5、6、7 | [v1.2 批量原文接口与复跑](../database/examples/role1_v2/README.md#批量回查关联证据) | 真实可跑，待接收方复跑 |
+| D（索引与缓存） | 2 → 5、6、7 | [条号索引与重复查询对照](../database/examples/role1_v2/README.md#快照条号索引与查询缓存) | 真实可跑，待接收方复跑 |
 
 交付时填写分支与提交、复跑命令、预期结果和已知缺口。接收方追加测试环境与复跑结果。
 
@@ -37,3 +38,9 @@
 - 交付分支为 `role2/database-v2`，改动见 [v1.2 提交 `a1d1d0c`](https://github.com/Guodenaite/atc-knowledge-workbench/commit/a1d1d0c1055c2ce72be19578535fc6eab4e4b79a)。
 - 5、6 号可将关联的 `evidence_ids` 一次传给 `/evidence-batch`，按 `data.items` 打开原文，按 `data.missing_ids` 处理缺失编号。 [接口输入与输出](../database/README.md#批量证据回查)
 - 7 号在 `database/` 执行 `python -X utf8 -B -m examples.role1_v2.replay` 和 `python -X utf8 -B -m unittest discover -s tests -v`。预期空管规则第 5 条关联的 3 条原文与逐条查询一致，12 项接口测试通过。接收方独立复跑待补。
+
+## 2 号条号索引与查询缓存
+
+- 交付分支为 `role2/database-v2`，改动见 [性能提交 `dcb51d7`](https://github.com/Guodenaite/atc-knowledge-workbench/commit/dcb51d720f0aef2dc664ecf0a5bfada8fbbf1935)。
+- 7 号在 `database/` 执行 `python -X utf8 -B -m examples.role1_v2.replay` 和 `python -X utf8 -B -m unittest discover -s tests -v`。预期「第31条」列出两个法规选项，带法规或版本的查询定位到对应证据，14 项接口测试通过。
+- v2 的 20 条对照返回与基线一致。首次按条号查快照时建立索引。重复关键词查询的本机中位耗时为 2.38 ms，接收方实测结果待补。
