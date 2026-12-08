@@ -6,12 +6,13 @@ from pydantic import BaseModel, TypeAdapter
 from pydantic.json_schema import models_json_schema
 
 from .contracts import (
-    Direction, ErrorResponse, EvidenceResponse, Identifier, LookupRequest, LookupResponse, RelationsResponse,
-    SearchRequest, SearchResponse, Sha256, Snapshot, SourceBundle, Text, VersionsResponse,
+    Direction, ErrorResponse, EvidenceBatchRequest, EvidenceBatchResponse, EvidenceResponse, Identifier,
+    LookupRequest, LookupResponse, RelationsResponse, SearchRequest, SearchResponse, Sha256, Snapshot,
+    SourceBundle, Text, VersionsResponse,
 )
 
 
-API_VERSION = "1.1.0"
+API_VERSION = "1.2.0"
 SNAPSHOT_PATH = "/v1/snapshots/{snapshot_id}"
 DIGEST_HEADER = "X-KB-Snapshot-SHA256"
 MAX_JSON_BYTES = 65_536
@@ -26,12 +27,13 @@ def source_bundle_schema() -> dict:
 
 def openapi_document() -> dict:
     outputs = (
-        Snapshot, SearchResponse, LookupResponse, VersionsResponse, EvidenceResponse, RelationsResponse, ErrorResponse,
+        Snapshot, SearchResponse, LookupResponse, VersionsResponse, EvidenceResponse,
+        EvidenceBatchResponse, RelationsResponse, ErrorResponse,
     )
     model_modes: list[tuple[type[BaseModel], Literal["validation", "serialization"]]] = [
         (model, "serialization") for model in outputs
     ]
-    model_modes.extend([(SearchRequest, "validation"), (LookupRequest, "validation")])
+    model_modes.extend((model, "validation") for model in (SearchRequest, LookupRequest, EvidenceBatchRequest))
     refs, definitions = models_json_schema(model_modes, ref_template="#/components/schemas/{model}")
 
     def parameter(name: str, place: str, schema: dict, *, required: bool = True, description: str = "") -> dict:
@@ -57,6 +59,10 @@ def openapi_document() -> dict:
                 for status, message in descriptions.items()
             },
         }
+
+    batch_responses = responses(EvidenceBatchResponse, search=True)
+    batch_responses["404"]["description"] = "快照不存在"
+    batch_responses["409"]["description"] = "快照摘要不匹配"
 
     identifier = TypeAdapter(Identifier).json_schema()
     common = [
@@ -119,6 +125,21 @@ def openapi_document() -> dict:
                 "get": {
                     "operationId": "getEvidence", "summary": "按证据编号回查原文",
                     "responses": responses(EvidenceResponse),
+                },
+            },
+            SNAPSHOT_PATH + "/evidence-batch": {
+                "parameters": common,
+                "post": {
+                    "operationId": "batchGetEvidence", "summary": "一次回查多条原文",
+                    "description": (
+                        "一次传入 1 至 100 个证据编号。按首次出现顺序去重并返回已找到的证据，"
+                        "缺失编号列在 data.missing_ids。"
+                    ),
+                    "requestBody": {
+                        "required": True,
+                        "content": {"application/json": {"schema": refs[(EvidenceBatchRequest, "validation")]}},
+                    },
+                    "responses": batch_responses,
                 },
             },
             SNAPSHOT_PATH + "/clauses/{clause_id}/relations": {

@@ -8,7 +8,7 @@ from wsgiref.types import WSGIApplication, WSGIEnvironment, StartResponse
 
 from pydantic import BaseModel, ValidationError
 
-from .contracts import Direction, KBError, LookupRequest, SearchRequest, field_issues
+from .contracts import Direction, EvidenceBatchRequest, KBError, LookupRequest, SearchRequest, field_issues
 from .openapi import MAX_JSON_BYTES, openapi_document
 from .service import KnowledgeBase
 
@@ -41,7 +41,7 @@ def query_params(environ: WSGIEnvironment, allowed: set[str]) -> dict[str, str]:
     return params
 
 
-QueryRequest = TypeVar("QueryRequest", SearchRequest, LookupRequest)
+QueryRequest = TypeVar("QueryRequest", bound=BaseModel)
 
 
 def read_query(environ: WSGIEnvironment, model: type[QueryRequest]) -> QueryRequest:
@@ -82,6 +82,8 @@ def resolve_route(raw_path: str) -> tuple[str, str, str]:
             return "search", snapshot_id, ""
         case ["lookup"]:
             return "lookup", snapshot_id, ""
+        case ["evidence-batch"]:
+            return "evidence_batch", snapshot_id, ""
         case ["versions"]:
             return "versions", snapshot_id, ""
         case ["evidence", evidence_id] if evidence_id:
@@ -111,6 +113,8 @@ def process(
         return kb.search(snapshot_id, read_query(environ, SearchRequest), expected_sha256=expected_sha256)
     if route == "lookup":
         return kb.lookup(snapshot_id, read_query(environ, LookupRequest), expected_sha256=expected_sha256)
+    if route == "evidence_batch":
+        return kb.evidence_batch(snapshot_id, read_query(environ, EvidenceBatchRequest), expected_sha256=expected_sha256)
     if route == "evidence":
         return kb.evidence(snapshot_id, resource_id, expected_sha256=expected_sha256)
     if route == "snapshot":
@@ -123,7 +127,7 @@ def create_app(kb: KnowledgeBase) -> WSGIApplication:
         headers: list[tuple[str, str]] = []
         try:
             route, snapshot_id, resource_id = resolve_route(environ.get("PATH_INFO", ""))
-            method = "POST" if route in {"search", "lookup"} else "GET"
+            method = "POST" if route in {"search", "lookup", "evidence_batch"} else "GET"
             if environ.get("REQUEST_METHOD") != method:
                 headers.append(("Allow", method))
                 raise KBError("method_not_allowed", f"此接口支持 {method}")

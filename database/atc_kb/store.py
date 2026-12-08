@@ -15,6 +15,7 @@ from .contracts import (
     SearchFilters, Snapshot, SourceBundle, Version, normalize,
 )
 from .lookup import normalize_article
+from .ranking import SearchCandidate
 
 
 APPLICATION_ID = 0x4154434B
@@ -101,14 +102,22 @@ CREATE INDEX relation_to ON relations(snapshot_id, to_clause_id);
 VERSION_FIELDS = """
 v.version_id, v.document_id, v.version_label, v.issuer, v.published_on, v.effective_on, v.checked_on, v.source_url
 """
-EVIDENCE_SELECT = f"""
-SELECT e.evidence_id, e.original_text, e.page, e.paragraph,
-       c.clause_id, c.article_no, c.applies_to, c.conditions, c.exceptions,
-       d.title, d.aliases, {VERSION_FIELDS}
+EVIDENCE_JOINS = """
 FROM evidence AS e
 JOIN clauses AS c ON (c.snapshot_id, c.clause_id) = (e.snapshot_id, e.clause_id)
 JOIN versions AS v ON (v.snapshot_id, v.version_id) = (c.snapshot_id, c.version_id)
 JOIN documents AS d ON (d.snapshot_id, d.document_id) = (v.snapshot_id, v.document_id)
+"""
+EVIDENCE_SELECT = f"""
+SELECT e.evidence_id, e.original_text, e.page, e.paragraph,
+       c.clause_id, c.article_no, c.applies_to, c.conditions, c.exceptions,
+       d.title, d.aliases, {VERSION_FIELDS}
+{EVIDENCE_JOINS}
+"""
+SEARCH_SELECT = f"""
+SELECT e.evidence_id, e.original_text, c.article_no, c.applies_to, c.conditions, c.exceptions,
+       d.document_id, d.title, d.aliases, v.version_id, v.version_label
+{EVIDENCE_JOINS}
 """
 
 CANDIDATE_FILTERS = {
@@ -225,13 +234,15 @@ def insert_bundle(db: sqlite3.Connection, bundle: SourceBundle, snapshot: Snapsh
     ))
 
 
+def pack_document(row: sqlite3.Row) -> Document:
+    return Document(document_id=row["document_id"], title=row["title"], aliases=json.loads(row["aliases"]))
+
+
 def pack_evidence(row: sqlite3.Row) -> Evidence:
     return Evidence(
         evidence_id=row["evidence_id"], clause_id=row["clause_id"], article_no=row["article_no"],
         original_text=row["original_text"], locator=Locator(page=row["page"], paragraph=row["paragraph"]),
-        document=Document(
-            document_id=row["document_id"], title=row["title"], aliases=tuple(json.loads(row["aliases"])),
-        ),
+        document=pack_document(row),
         version=Version.model_validate({name: row[name] for name in Version.model_fields}),
         applies_to=row["applies_to"], conditions=row["conditions"], exceptions=row["exceptions"],
     )
@@ -321,10 +332,7 @@ class SQLiteCatalog:
     def documents(self, snapshot_id: str) -> tuple[Document, ...]:
         with self._reader() as db:
             rows = db.execute("SELECT document_id, title, aliases FROM documents WHERE snapshot_id = ?", (snapshot_id,))
-            return tuple(
-                Document(document_id=row["document_id"], title=row["title"], aliases=json.loads(row["aliases"]))
-                for row in rows
-            )
+            return tuple(pack_document(row) for row in rows)
 
     def versions(self, snapshot_id: str, document_id: str) -> tuple[Version, ...]:
         with self._reader() as db:
@@ -337,13 +345,21 @@ class SQLiteCatalog:
             return tuple(Version.model_validate(dict(row)) for row in rows)
 
     def evidence(self, snapshot_id: str, evidence_id: str) -> Evidence:
-        with self._reader() as db:
-            row = db.execute(
-                EVIDENCE_SELECT + " WHERE e.snapshot_id = ? AND e.evidence_id = ?", (snapshot_id, evidence_id),
-            ).fetchone()
-        if row is None:
+        entry = self.evidence_many(snapshot_id, (evidence_id,)).get(evidence_id)
+        if entry is None:
             raise KBError("evidence_not_found", f"找不到证据 {evidence_id}")
-        return pack_evidence(row)
+        return entry
+
+    def evidence_many(self, snapshot_id: str, evidence_ids: tuple[str, ...]) -> dict[str, Evidence]:
+        if not evidence_ids:
+            return {}
+        placeholders = ", ".join("?" for _ in evidence_ids)
+        with self._reader() as db:
+            rows = db.execute(
+                EVIDENCE_SELECT + f" WHERE e.snapshot_id = ? AND e.evidence_id IN ({placeholders})",
+                (snapshot_id, *evidence_ids),
+            )
+            return {row["evidence_id"]: pack_evidence(row) for row in rows}
 
     def candidates(self, snapshot_id: str, filters: SearchFilters) -> tuple[Evidence, ...]:
         if filters.related_to_clause_id is not None:
@@ -353,27 +369,48 @@ class SQLiteCatalog:
     def matching_candidates(
         self, snapshot_id: str, filters: SearchFilters, *, normalized_article_no: str | None = None,
     ) -> tuple[Evidence, ...]:
+        with self._reader() as db:
+            rows = self._candidate_rows(db, EVIDENCE_SELECT, snapshot_id, filters, normalized_article_no)
+            return tuple(pack_evidence(row) for row in rows)
+
+    def search_candidates(self, snapshot_id: str, filters: SearchFilters) -> tuple[SearchCandidate, ...]:
+        documents: dict[str, Document] = {}
+        candidates = []
+        with self._reader() as db:
+            for row in self._candidate_rows(db, SEARCH_SELECT, snapshot_id, filters):
+                document_id = row["document_id"]
+                if document_id not in documents:
+                    documents[document_id] = pack_document(row)
+                candidates.append(SearchCandidate(
+                    evidence_id=row["evidence_id"], article_no=row["article_no"], original_text=row["original_text"],
+                    document=documents[document_id], version_id=row["version_id"], version_label=row["version_label"],
+                    applies_to=row["applies_to"], conditions=row["conditions"], exceptions=row["exceptions"],
+                ))
+        return tuple(candidates)
+
+    def _candidate_rows(
+        self, db: sqlite3.Connection, select: str, snapshot_id: str, filters: SearchFilters,
+        normalized_article_no: str | None = None,
+    ) -> sqlite3.Cursor:
         parameters = {"snapshot_id": snapshot_id, **filters.model_dump(exclude_none=True)}
         predicates = [sql for field, sql in CANDIDATE_FILTERS.items() if field in parameters]
 
-        with self._reader() as db:
-            anchor = filters.related_to_clause_id
-            if anchor is not None:
-                require_clause(db, snapshot_id, anchor)
-                predicates.append(RELATED_CLAUSES)
-            if normalized_article_no is not None:
-                db.create_function("kb_article_label", 1, normalize_article, deterministic=True)
-                predicates.append("kb_article_label(c.article_no) = :normalized_article_no")
-                parameters["normalized_article_no"] = normalized_article_no
-            sql = EVIDENCE_SELECT + " WHERE e.snapshot_id = :snapshot_id"
-            if predicates:
-                clause_where = " AND ".join(predicates)
-                sql += f""" AND e.clause_id IN (
-                    SELECT c.clause_id FROM clauses AS c
-                    WHERE c.snapshot_id = :snapshot_id AND {clause_where}
-                )"""
-            rows = db.execute(sql, parameters)
-            return tuple(pack_evidence(row) for row in rows)
+        anchor = filters.related_to_clause_id
+        if anchor is not None:
+            require_clause(db, snapshot_id, anchor)
+            predicates.append(RELATED_CLAUSES)
+        if normalized_article_no is not None:
+            db.create_function("kb_article_label", 1, normalize_article, deterministic=True)
+            predicates.append("kb_article_label(c.article_no) = :normalized_article_no")
+            parameters["normalized_article_no"] = normalized_article_no
+        sql = select + " WHERE e.snapshot_id = :snapshot_id"
+        if predicates:
+            clause_where = " AND ".join(predicates)
+            sql += f""" AND e.clause_id IN (
+                SELECT c.clause_id FROM clauses AS c
+                WHERE c.snapshot_id = :snapshot_id AND {clause_where}
+            )"""
+        return db.execute(sql, parameters)
 
     def relations(self, snapshot_id: str, clause_id: str, direction: Direction) -> tuple[Relation, ...]:
         with self._reader() as db:

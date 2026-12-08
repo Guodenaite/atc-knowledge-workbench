@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "空管知识库查询接口",
-    "version": "1.1.0"
+    "version": "1.2.0"
   },
   "paths": {
     "/v1/snapshots/{snapshot_id}": {
@@ -490,6 +490,117 @@
         }
       }
     },
+    "/v1/snapshots/{snapshot_id}/evidence-batch": {
+      "parameters": [
+        {
+          "name": "snapshot_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$",
+            "type": "string"
+          },
+          "description": "指定整库快照"
+        },
+        {
+          "name": "X-KB-Snapshot-SHA256",
+          "in": "header",
+          "required": false,
+          "schema": {
+            "pattern": "^[a-f0-9]{64}$",
+            "type": "string"
+          },
+          "description": "传入预期 SHA-256 后，内容摘要不同会返回 snapshot_mismatch"
+        }
+      ],
+      "post": {
+        "operationId": "batchGetEvidence",
+        "summary": "一次回查多条原文",
+        "description": "一次传入 1 至 100 个证据编号。按首次出现顺序去重并返回已找到的证据，缺失编号列在 data.missing_ids。",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EvidenceBatchRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "查询成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result_EvidenceBatchResult_"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求格式或参数无效",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "快照不存在",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "快照摘要不匹配",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "知识库目录不可用",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "请求体超过 65536 字节",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "请求体需要 application/json",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/snapshots/{snapshot_id}/clauses/{clause_id}/relations": {
       "parameters": [
         {
@@ -800,6 +911,52 @@
           "exceptions"
         ],
         "title": "Evidence",
+        "type": "object"
+      },
+      "EvidenceBatchRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "evidence_ids": {
+            "items": {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$",
+              "type": "string"
+            },
+            "maxItems": 100,
+            "minItems": 1,
+            "title": "Evidence Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "evidence_ids"
+        ],
+        "title": "EvidenceBatchRequest",
+        "type": "object"
+      },
+      "EvidenceBatchResult": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/Evidence"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "missing_ids": {
+            "items": {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$",
+              "type": "string"
+            },
+            "title": "Missing Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items",
+          "missing_ids"
+        ],
+        "title": "EvidenceBatchResult",
         "type": "object"
       },
       "FieldIssue": {
@@ -1255,6 +1412,23 @@
           "review_status"
         ],
         "title": "Relation",
+        "type": "object"
+      },
+      "Result_EvidenceBatchResult_": {
+        "additionalProperties": false,
+        "properties": {
+          "snapshot": {
+            "$ref": "#/components/schemas/Snapshot"
+          },
+          "data": {
+            "$ref": "#/components/schemas/EvidenceBatchResult"
+          }
+        },
+        "required": [
+          "snapshot",
+          "data"
+        ],
+        "title": "Result[EvidenceBatchResult]",
         "type": "object"
       },
       "Result_Evidence_": {

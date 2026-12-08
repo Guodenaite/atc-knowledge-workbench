@@ -65,6 +65,7 @@ HTTP 前缀为 `/v1/snapshots/{snapshot_id}`。读快照直接返回摘要，其
 | 候选证据 | `POST /search` | 传 `mode`、查询词 `query`、候选上限 `top_k` 和可选 `filters`。返回实际请求和按序排列的 `hits`，每条包含排序、证据和命中理由。 |
 | 短查询 | `POST /lookup` | 传 `query` 和可选的 `top_k`、`document_id`、`version_id`。返回识别出的查询范围、候选证据或待选择的法规与版本。 |
 | 原文 | `GET /evidence/{evidence_id}` | 返回与检索命中项相同的证据对象，可直接读取 `original_text`、`locator`、`version.version_id` 和 `version.source_url`。 |
+| 批量原文 | `POST /evidence-batch` | 传 `evidence_ids`，一次回查 1 至 100 个编号。`data.items` 返回找到的原文，`data.missing_ids` 列出缺失编号。 |
 | 关联条款 | `GET /clauses/{clause_id}/relations` | 按条款编号取一跳关系。`direction` 可选 `outgoing`、`incoming` 或 `both`，默认双向。连线出处从该关系的 `evidence_ids` 回查。 |
 
 ### HTTP 调用示例
@@ -189,6 +190,24 @@ print(proof.version.version_id, proof.article_no, proof.original_text)
 ```
 
 导入可调用 `SQLiteCatalog(path).import_source(raw_json)`。`KnowledgeBase` 提供 Python 查询入口，团队后端也可挂载 `atc_kb.http.create_app(kb)`。
+
+### 批量证据回查
+
+接口版本 `1.2.0` 新增 `POST /v1/snapshots/{snapshot_id}/evidence-batch`，Python 入口为 `KnowledgeBase.evidence_batch(snapshot_id, EvidenceBatchRequest(...))`。关联查询返回的多个 `evidence_ids` 可合在一个请求里。
+
+**输入**
+
+传入 1 至 100 个证据编号。示例取自 v2 快照中空管规则第五条的出向关联。
+
+```json
+{
+  "evidence_ids": ["KGZ-2022-005-001", "KGZ-2022-006-001", "MHL-2025-086-001"]
+}
+```
+
+**输出**
+
+HTTP 200 返回 `snapshot` 和 `data`。`data.items` 内每项与单条原文接口的 `data` 相同。两组结果都按编号首次出现的顺序返回，同一个编号最多出现一次。编号缺失时列入 `data.missing_ids`，其他证据照常返回。示例得到 3 条证据，`missing_ids` 为空。 [v2 批量回查复跑](examples/role1_v2/README.md#批量回查关联证据)
 
 ### 短查询与重号处理
 

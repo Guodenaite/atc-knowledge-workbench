@@ -2,19 +2,18 @@
 
 from contextlib import nullcontext
 from functools import wraps
-from heapq import nsmallest
-from operator import itemgetter
-from typing import Callable, Concatenate, Iterator, ParamSpec, Protocol, TypeVar
+from typing import Callable, Concatenate, ParamSpec, Protocol, TypeVar
 
 from pydantic import TypeAdapter, ValidationError
 
 from .contracts import (
-    Direction, Document, Evidence, EvidenceResponse, FieldIssue, Hit, Identifier, KBError, LookupChoice,
-    LookupRequest, LookupResponse, LookupResult, LookupScope, Match, Relation, RelationsResponse, SearchFilters,
-    SearchRequest, SearchResponse, SearchResult, Sha256, Snapshot, Synonym, Text, Version, VersionsResponse,
-    field_issues, normalize,
+    Direction, Document, Evidence, EvidenceBatchRequest, EvidenceBatchResponse, EvidenceBatchResult, EvidenceResponse,
+    FieldIssue, Hit, Identifier, KBError, LookupChoice, LookupRequest, LookupResponse, LookupResult, LookupScope,
+    Relation, RelationsResponse, SearchFilters, SearchRequest, SearchResponse, SearchResult, Sha256, Snapshot,
+    Text, Version, VersionsResponse, field_issues, normalize,
 )
 from .lookup import interpret_query, normalize_article
+from .ranking import SearchCandidate, rank_candidates
 
 
 class ReadStore(Protocol):
@@ -58,57 +57,8 @@ def validate_argument(adapter: TypeAdapter[ARG], name: str, value: object) -> AR
         raise KBError("invalid_request", f"参数 {name} 无效", issues) from None
 
 
-def match_evidence(
-    evidence: Evidence, terms: tuple[str, ...], structured: bool, synonyms: dict[str, list[str]],
-) -> Match:
-    body = normalize(f"{evidence.article_no}\n{evidence.original_text}")
-    text_terms = tuple(term for term in terms if term in body)
-    if not structured:
-        return Match(text_terms=text_terms, metadata_terms=(), synonyms=())
-
-    metadata = "\n".join(normalize(value) for value in (
-        evidence.document.title, *evidence.document.aliases, evidence.version.version_label,
-        evidence.applies_to, evidence.conditions, evidence.exceptions,
-    ) if value)
-    metadata_terms = tuple(term for term in terms if term in metadata)
-    expansions = tuple(
-        Synonym(term=term, expansion=expansion)
-        for term in terms for expansion in synonyms.get(term, [])
-        if expansion in body or expansion in metadata
-    )
-    return Match(text_terms=text_terms, metadata_terms=metadata_terms, synonyms=expansions)
-
-
 def query_terms(query: str | None) -> tuple[str, ...]:
     return tuple(dict.fromkeys(normalize(query or "").split()))
-
-
-def rank_hits(
-    candidates: tuple[Evidence, ...], terms: tuple[str, ...], structured: bool,
-    synonyms: dict[str, list[str]], top_k: int,
-) -> tuple[Hit, ...]:
-    def scored() -> Iterator[tuple[tuple[int, int, str], Evidence, Match]]:
-        if not terms:
-            match = Match(text_terms=(), metadata_terms=(), synonyms=())
-            for record in candidates:
-                yield (0, 0, record.evidence_id), record, match
-            return
-
-        for record in candidates:
-            match = match_evidence(record, terms, structured, synonyms)
-            covered = set(match.text_terms) | set(match.metadata_terms) | {synonym.term for synonym in match.synonyms}
-            if covered:
-                rank_key = (-len(covered), -len(match.text_terms), record.evidence_id)
-                yield rank_key, record, match
-
-    if top_k < len(candidates):
-        ranked = nsmallest(top_k, scored(), key=itemgetter(0))
-    else:
-        ranked = sorted(scored(), key=itemgetter(0))
-    return tuple(
-        Hit(rank=rank, evidence=record, match=match)
-        for rank, (_, record, match) in enumerate(ranked, start=1)
-    )
 
 
 class KnowledgeBase:
@@ -158,6 +108,35 @@ class KnowledgeBase:
         identifier = validate_argument(ID_ARGUMENT, "evidence_id", evidence_id)
         return EvidenceResponse(snapshot=snapshot, data=self.store.evidence(snapshot_id, identifier))
 
+    def _evidence_by_id(self, snapshot_id: str, evidence_ids: tuple[str, ...]) -> dict[str, Evidence]:
+        if not evidence_ids:
+            return {}
+        evidence_many = getattr(self.store, "evidence_many", None)
+        if evidence_many is not None:
+            return evidence_many(snapshot_id, evidence_ids)
+
+        found = {}
+        for identifier in evidence_ids:
+            try:
+                found[identifier] = self.store.evidence(snapshot_id, identifier)
+            except KBError as error:
+                if error.code != "evidence_not_found":
+                    raise
+        return found
+
+    @with_read_session
+    def evidence_batch(
+        self, snapshot_id: str, request: EvidenceBatchRequest, *, expected_sha256: str | None = None,
+    ) -> EvidenceBatchResponse:
+        snapshot = self.snapshot(snapshot_id, expected_sha256=expected_sha256)
+        identifiers = tuple(dict.fromkeys(request.evidence_ids))
+        found = self._evidence_by_id(snapshot_id, identifiers)
+        data = EvidenceBatchResult(
+            items=tuple(found[identifier] for identifier in identifiers if identifier in found),
+            missing_ids=tuple(identifier for identifier in identifiers if identifier not in found),
+        )
+        return EvidenceBatchResponse(snapshot=snapshot, data=data)
+
     @with_read_session
     def relations(
         self, snapshot_id: str, clause_id: str, direction: Direction = "both", *, expected_sha256: str | None = None,
@@ -168,11 +147,17 @@ class KnowledgeBase:
         return RelationsResponse(snapshot=snapshot, data=self.store.relations(snapshot_id, identifier, direction))
 
     def _candidates(
-        self, snapshot_id: str, filters: SearchFilters, *, normalized_article_no: str | None = None,
-    ) -> tuple[Evidence, ...]:
+        self, snapshot_id: str, filters: SearchFilters, *, has_terms: bool, normalized_article_no: str | None = None,
+    ) -> tuple[SearchCandidate, ...]:
+        if has_terms and normalized_article_no is None:
+            search_candidates = getattr(self.store, "search_candidates", None)
+            if search_candidates is not None:
+                return search_candidates(snapshot_id, filters)
+
         matching_candidates = getattr(self.store, "matching_candidates", None)
         if matching_candidates is not None:
-            return matching_candidates(snapshot_id, filters, normalized_article_no=normalized_article_no)
+            records = matching_candidates(snapshot_id, filters, normalized_article_no=normalized_article_no)
+            return tuple(SearchCandidate.from_evidence(record) for record in records)
 
         candidates = self.store.candidates(snapshot_id, filters)
         anchor = filters.related_to_clause_id
@@ -183,7 +168,22 @@ class KnowledgeBase:
             candidates = tuple(row for row in candidates if row.clause_id in neighbors)
         if normalized_article_no is not None:
             candidates = tuple(row for row in candidates if normalize_article(row.article_no) == normalized_article_no)
-        return candidates
+        return tuple(SearchCandidate.from_evidence(record) for record in candidates)
+
+    def _rank_hits(
+        self, snapshot_id: str, candidates: tuple[SearchCandidate, ...], terms: tuple[str, ...], structured: bool,
+        synonyms: dict[str, list[str]], top_k: int,
+    ) -> tuple[Hit, ...]:
+        ranked = rank_candidates(candidates, terms, structured, synonyms, top_k)
+        needed = tuple(candidate.evidence_id for candidate, _ in ranked if candidate.evidence is None)
+        found = self._evidence_by_id(snapshot_id, needed)
+        hits = []
+        for rank, (candidate, match) in enumerate(ranked, start=1):
+            evidence = candidate.evidence if candidate.evidence is not None else found.get(candidate.evidence_id)
+            if evidence is None:
+                raise KBError("evidence_not_found", f"找不到证据 {candidate.evidence_id}")
+            hits.append(Hit(rank=rank, evidence=evidence, match=match))
+        return tuple(hits)
 
     @with_read_session
     def search(
@@ -193,8 +193,8 @@ class KnowledgeBase:
         structured = request.mode == "structured"
         terms = query_terms(request.query)
         synonyms = self.store.synonyms(snapshot_id) if structured and terms and snapshot.counts.synonyms else {}
-        candidates = self._candidates(snapshot_id, request.filters)
-        hits = rank_hits(candidates, terms, structured, synonyms, request.top_k)
+        candidates = self._candidates(snapshot_id, request.filters, has_terms=bool(terms))
+        hits = self._rank_hits(snapshot_id, candidates, terms, structured, synonyms, request.top_k)
         return SearchResponse(snapshot=snapshot, data=SearchResult(request=request, hits=hits))
 
     @with_read_session
@@ -226,21 +226,22 @@ class KnowledgeBase:
                 scope = scope.model_copy(update={"document_id": next(iter(named_ids))})
 
         filters = SearchFilters(document_id=scope.document_id, version_id=scope.version_id)
-        candidates = self._candidates(snapshot_id, filters, normalized_article_no=article_no)
+        terms = query_terms(keywords)
+        candidates = self._candidates(snapshot_id, filters, has_terms=bool(terms), normalized_article_no=article_no)
         if named_ids is not None and len(named_ids) > 1:
             candidates = tuple(row for row in candidates if row.document.document_id in named_ids)
 
         if article_no is not None or (named_ids is not None and len(named_ids) > 1):
             # Decide the scope with all eligible records before applying top_k.
             choices = {
-                (row.document.document_id, row.version.version_id if article_no else None): row
+                (row.document.document_id, row.version_id if article_no else None): row
                 for row in candidates
             }
             if len(choices) > 1:
                 return response(choices=tuple(
                     LookupChoice(
                         document_id=document_id, document_title=record.document.title,
-                        version_id=version_id, version_label=record.version.version_label if version_id else None,
+                        version_id=version_id, version_label=record.version_label if version_id else None,
                     )
                     for (document_id, version_id), record in sorted(choices.items())
                 ))
@@ -250,6 +251,5 @@ class KnowledgeBase:
                     "document_id": document_id, "version_id": version_id or scope.version_id,
                 })
 
-        terms = query_terms(keywords)
         synonyms = self.store.synonyms(snapshot_id) if terms and snapshot.counts.synonyms else {}
-        return response(hits=rank_hits(candidates, terms, True, synonyms, request.top_k))
+        return response(hits=self._rank_hits(snapshot_id, candidates, terms, True, synonyms, request.top_k))
