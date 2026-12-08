@@ -116,35 +116,83 @@ async function lookup(query, version) {
     }
   }
 }
-function askView(query = "") {
-  heading("法规问答","课程参考问例");
-  const form = document.createElement("form");form.className="save-note";
-  const input=document.createElement("input");input.type="search";input.required=true;input.maxLength=200;input.value=query;input.placeholder="输入问题，或选择下方问例";input.setAttribute("aria-label","法规问题");
-  form.append(input,text("button","提问"));
-  form.onsubmit=event=>{event.preventDefault();const q=input.value.trim();if(q){lastQuestion=q;field.value=q;askView(q);}};
-  body.append(form);
-  const normalize = s => s.replace(/[\s？?。]/gu,"");
-  const sample = query && questions.find(q=>normalize(q.question)===normalize(query));
-  if (sample) {
-    body.append(text("h3",sample.question));
-    for (const part of sample.sub_questions) {
-      const block = document.createElement("article");
-      block.className = "law-row";
-      if(sample.sub_questions.length>1) block.append(text("small",part.text));
-      block.append(text("p",part.reference_conclusion));
-      for (const id of part.gold_evidence_ids) {
-        const e = catalog.find(item=>item.evidence_id===id);
-        if (e) block.append(button(e.article_no + " · 核对依据",()=>inspect(e,part.reference_conclusion)));
-      }
-      body.append(block);
-    }
-  } else if(query) {
-    body.append(text("p","自由问答待接入。可先检索法规，或打开下方参考问例。"),button("用这个问题查法规",()=>{navigate("laws");field.value=query;lookup(query);}));
+let liveSession = null;
+let askPending = false;
+let askError = "";
+async function sendQuestion(raw) {
+  const question = raw.trim();
+  if (!question || askPending) return;
+  const selected = modelMenu.value || "mock";
+  lastQuestion = question;
+  field.value = question;
+  askPending = true;
+  askError = "";
+  liveSession = null;
+  askView();
+  try {
+    const response = await fetch("/api/agent/chat", {
+      method: "POST", headers: {"Content-Type":"application/json"},
+      body: JSON.stringify({question, selected_model:selected, snapshot_id:snapshot, enable_followup:false})
+    });
+    const data = await response.json();
+    if (!response.ok) throw Error(data.error?.message || "会话服务暂不可用。");
+    if (data.snapshot_id !== snapshot) throw Error("会话与当前知识库版本不一致。");
+    liveSession = data;
+  } catch (error) {
+    askError = error.message;
+  } finally {
+    askPending = false;
+    if (current === "ask") askView();
   }
+}
+function askView() {
+  heading("法规问答", "首轮查证 · " + (modelMenu.value || "mock"));
+  const form = document.createElement("form");
+  form.className = "save-note";
+  const input = document.createElement("input");
+  input.type = "search";
+  input.required = true;
+  input.maxLength = 2048;
+  input.value = lastQuestion;
+  input.placeholder = "例如：民航法第34条？";
+  input.setAttribute("aria-label","法规问题");
+  const submit = text("button", askPending ? "查证中…" : "提问");
+  input.disabled = submit.disabled = askPending;
+  form.append(input, submit);
+  form.onsubmit = event => { event.preventDefault(); sendQuestion(input.value); };
+  body.append(form);
+  if (askPending) return;
+  if (askError) body.append(text("p", askError), button("重试", () => sendQuestion(lastQuestion)));
+  if (liveSession) {
+    const evidence = new Map(liveSession.evidence.map(e => [e.evidence_id,e]));
+    for (const answer of liveSession.answers) {
+      const part = document.createElement("article");
+      part.className = "law-row";
+      part.append(text("small",states[answer.status]), text("h3",answer.subquestion), text("p",answer.text));
+      for (const id of answer.evidence_ids) {
+        const item = evidence.get(id);
+        if (!item) continue;
+        const label = answer.status === "supported" ? "核对依据" : "查看候选原文";
+        part.append(button(label + " · " + (item.article_no || id), () =>
+          inspect(item,answer.status === "supported" ? answer.text : "")));
+      }
+      body.append(part);
+    }
+    const trace = document.createElement("details");
+    trace.append(text("summary","查证过程 · " + liveSession.actual_model));
+    const events = document.createElement("ol");
+    for (const event of liveSession.events) events.append(text("li",event.message));
+    trace.append(events);
+    body.append(trace);
+  }
+  const examples = document.createElement("details");
+  examples.open = !liveSession && !askError;
+  examples.append(text("summary","试一道问题"));
   const list = document.createElement("div");
   list.className = "question-list";
-  for (const q of questions) list.append(button(q.question,()=>{lastQuestion=q.question;field.value=q.question;askView(q.question);}));
-  body.append(list);
+  for (const q of questions) list.append(button(q.question,()=>sendQuestion(q.question)));
+  examples.append(list);
+  body.append(examples);
 }
 function loadTopics() {
   const value = JSON.parse(localStorage.getItem(shelfKey) || "[]");
@@ -218,7 +266,8 @@ function navigate(view, reveal=false) {
   field.placeholder=asking?"输入法规问题":"搜索条号或关键词";
   field.setAttribute("aria-label",field.placeholder);field.value=asking?lastQuestion:"";
   if(view==="laws") catalogView();
-  if(asking) askView(lastQuestion);
+  field.maxLength=asking ? 2048 : 200;
+  if(asking) askView();
   if(view==="proof") proofView();
   if(view==="topics") topicsView();
   if(reveal) byId("reading").scrollIntoView({block:"start"});
@@ -229,7 +278,7 @@ async function initReader() {
   for(const tab of tabs) tab.onclick=()=>navigate(tab.dataset.view,true);
   byId("source-search").onsubmit=event=>{
     event.preventDefault();const q=field.value.trim();if(!q)return;
-    if(current==="ask"){lastQuestion=q;askView(q);}
+    if(current==="ask"){sendQuestion(q);}
     else {navigate("laws");field.value=q;lookup(q);}
     byId("reading").scrollIntoView({block:"start"});
   };
@@ -320,7 +369,7 @@ byId("open-lab").onclick = () => {
   loadModels();
 };
 refresh.onclick = loadModels;
-modelMenu.onchange = updateSend;
+modelMenu.onchange = () => { updateSend(); if (current === "ask") askView(); };
 promptField.oninput = updateSend;
 byId("gateway-form").onsubmit = async event => {
   event.preventDefault();

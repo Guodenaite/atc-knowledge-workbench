@@ -13,6 +13,36 @@ const routes = new Map([
 ]);
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, "http://127.0.0.1");
+  if (url.pathname === "/api/agent/chat") {
+    const host = req.headers.host;
+    const origin = req.headers.origin;
+    if (!/^(127\.0\.0\.1|localhost)(:\d+)?$/.test(host || "") || (origin && origin !== "http://" + host)) {
+      res.writeHead(403).end(); return;
+    }
+    if (req.method !== "POST") { res.writeHead(405, {Allow:"POST"}).end(); return; }
+    if (req.headers["content-type"]?.split(";")[0] !== "application/json") { res.writeHead(415).end(); return; }
+    try {
+      let size = 0;
+      const chunks = [];
+      for await (const chunk of req) {
+        size += chunk.length;
+        if (size > 32768) { res.writeHead(413).end(); return; }
+        chunks.push(chunk);
+      }
+      const upstream = await fetch("http://127.0.0.1:8767/v1/agent/chat", {
+        method:"POST", headers:{"Content-Type":"application/json"}, body:Buffer.concat(chunks),
+        signal:AbortSignal.timeout(210000)
+      });
+      const response = await upstream.text();
+      res.writeHead(upstream.status, {"Content-Type":"application/json; charset=utf-8", "Cache-Control":"no-store"}).end(response);
+    } catch (error) {
+      const timeout = error.name === "TimeoutError";
+      res.writeHead(timeout ? 504 : 503, {"Content-Type":"application/json; charset=utf-8"}).end(JSON.stringify({
+        error:{message:timeout ? "查证超时，请稍后重试。" : "无法连接查证服务，请确认 Agent 已在 8767 端口启动。"}
+      }));
+    }
+    return;
+  }
   if (req.method === "GET" && url.pathname === "/api/lookup") {
     const query = (url.searchParams.get("q") || "").trim();
     if (!query || query.length > 200) { res.writeHead(400).end(); return; }

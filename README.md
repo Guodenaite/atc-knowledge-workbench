@@ -42,7 +42,17 @@ cd database
 python -B -m atc_kb serve --db snapshots/atc-role1-full-20261208-v2/catalog.sqlite3
 ```
 
-问问题可查看 3 号课程问例及其参考结论，其他问题可转入查法规。正式 Agent 接口待接入。核对依据展示结论和对应版本原文；输入专题名称可保存。整理专题支持在同一浏览器、同一地址重新打开并导出 Markdown 提纲。
+### 首轮查证问答
+
+同时启动知识库（8765）和模型网关（8766，见下节），再从仓库根目录另开 PowerShell 启动 Agent：
+
+```powershell
+cd services/agent
+python -m pip install -r requirements.txt
+python -m uvicorn app:app --host 127.0.0.1 --port 8767
+```
+
+进入「问问题」，输入自由问题或点选问例，均会调用 Agent。默认模型为 mock，也可从模型设置选择可用模型。预览服务将同源 POST 转发给 8767。本次会话使用 v2 快照及首轮检索。mock 返回可核对的候选原文，结论状态为证据不足。遇到重号时补全法规名称并再次提问。点回答下方引用打开本次会话原文，可保存到专题。查证过程可展开核对模型调用编号。
 
 ### 联调 4 号模型网关
 
