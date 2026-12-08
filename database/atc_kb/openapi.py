@@ -6,12 +6,12 @@ from pydantic import BaseModel, TypeAdapter
 from pydantic.json_schema import models_json_schema
 
 from .contracts import (
-    Direction, ErrorResponse, EvidenceResponse, Identifier, RelationsResponse, SearchRequest,
-    SearchResponse, Sha256, Snapshot, SourceBundle, Text, VersionsResponse,
+    Direction, ErrorResponse, EvidenceResponse, Identifier, LookupRequest, LookupResponse, RelationsResponse,
+    SearchRequest, SearchResponse, Sha256, Snapshot, SourceBundle, Text, VersionsResponse,
 )
 
 
-API_VERSION = "1.0.0"
+API_VERSION = "1.1.0"
 SNAPSHOT_PATH = "/v1/snapshots/{snapshot_id}"
 DIGEST_HEADER = "X-KB-Snapshot-SHA256"
 MAX_JSON_BYTES = 65_536
@@ -25,11 +25,13 @@ def source_bundle_schema() -> dict:
 
 
 def openapi_document() -> dict:
-    outputs = (Snapshot, SearchResponse, VersionsResponse, EvidenceResponse, RelationsResponse, ErrorResponse)
+    outputs = (
+        Snapshot, SearchResponse, LookupResponse, VersionsResponse, EvidenceResponse, RelationsResponse, ErrorResponse,
+    )
     model_modes: list[tuple[type[BaseModel], Literal["validation", "serialization"]]] = [
         (model, "serialization") for model in outputs
     ]
-    model_modes.append((SearchRequest, "validation"))
+    model_modes.extend([(SearchRequest, "validation"), (LookupRequest, "validation")])
     refs, definitions = models_json_schema(model_modes, ref_template="#/components/schemas/{model}")
 
     def parameter(name: str, place: str, schema: dict, *, required: bool = True, description: str = "") -> dict:
@@ -85,6 +87,21 @@ def openapi_document() -> dict:
                         "content": {"application/json": {"schema": refs[(SearchRequest, "validation")]}},
                     },
                     "responses": responses(SearchResponse, search=True),
+                },
+            },
+            SNAPSHOT_PATH + "/lookup": {
+                "parameters": common,
+                "post": {
+                    "operationId": "lookupEvidence", "summary": "按法规名、条号或关键词查证",
+                    "description": (
+                        "解析法规名和条号，或用法规名限定关键词检索。"
+                        "条号对应多个文件或版本时返回 needs_input 和可选编号。"
+                    ),
+                    "requestBody": {
+                        "required": True,
+                        "content": {"application/json": {"schema": refs[(LookupRequest, "validation")]}},
+                    },
+                    "responses": responses(LookupResponse, search=True),
                 },
             },
             SNAPSHOT_PATH + "/versions": {

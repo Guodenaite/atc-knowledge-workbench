@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "空管知识库查询接口",
-    "version": "1.0.0"
+    "version": "1.1.0"
   },
   "paths": {
     "/v1/snapshots/{snapshot_id}": {
@@ -129,6 +129,117 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Result_SearchResult_"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求格式或参数无效",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "快照、文件、条款或证据不存在",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "快照摘要不匹配或文档名称有歧义",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "知识库目录不可用",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "请求体超过 65536 字节",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "请求体需要 application/json",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/snapshots/{snapshot_id}/lookup": {
+      "parameters": [
+        {
+          "name": "snapshot_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$",
+            "type": "string"
+          },
+          "description": "指定整库快照"
+        },
+        {
+          "name": "X-KB-Snapshot-SHA256",
+          "in": "header",
+          "required": false,
+          "schema": {
+            "pattern": "^[a-f0-9]{64}$",
+            "type": "string"
+          },
+          "description": "传入预期 SHA-256 后，内容摘要不同会返回 snapshot_mismatch"
+        }
+      ],
+      "post": {
+        "operationId": "lookupEvidence",
+        "summary": "按法规名、条号或关键词查证",
+        "description": "解析法规名和条号，或用法规名限定关键词检索。条号对应多个文件或版本时返回 needs_input 和可选编号。",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LookupRequest-Input"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "查询成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result_LookupResult_"
                 }
               }
             }
@@ -797,6 +908,270 @@
         "title": "Locator",
         "type": "object"
       },
+      "LookupChoice": {
+        "additionalProperties": false,
+        "properties": {
+          "document_id": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$",
+            "title": "Document Id",
+            "type": "string"
+          },
+          "document_title": {
+            "minLength": 1,
+            "pattern": "\\S",
+            "title": "Document Title",
+            "type": "string"
+          },
+          "version_id": {
+            "anyOf": [
+              {
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Version Id"
+          },
+          "version_label": {
+            "anyOf": [
+              {
+                "minLength": 1,
+                "pattern": "\\S",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Version Label"
+          }
+        },
+        "required": [
+          "document_id",
+          "document_title",
+          "version_id",
+          "version_label"
+        ],
+        "title": "LookupChoice",
+        "type": "object"
+      },
+      "LookupRequest-Input": {
+        "additionalProperties": false,
+        "properties": {
+          "query": {
+            "maxLength": 2048,
+            "minLength": 1,
+            "pattern": "\\S",
+            "title": "Query",
+            "type": "string"
+          },
+          "top_k": {
+            "default": 5,
+            "maximum": 100,
+            "minimum": 1,
+            "title": "Top K",
+            "type": "integer"
+          },
+          "document_id": {
+            "anyOf": [
+              {
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Document Id"
+          },
+          "version_id": {
+            "anyOf": [
+              {
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Version Id"
+          }
+        },
+        "required": [
+          "query"
+        ],
+        "title": "LookupRequest",
+        "type": "object"
+      },
+      "LookupRequest-Output": {
+        "additionalProperties": false,
+        "properties": {
+          "query": {
+            "maxLength": 2048,
+            "minLength": 1,
+            "pattern": "\\S",
+            "title": "Query",
+            "type": "string"
+          },
+          "top_k": {
+            "default": 5,
+            "maximum": 100,
+            "minimum": 1,
+            "title": "Top K",
+            "type": "integer"
+          },
+          "document_id": {
+            "anyOf": [
+              {
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Document Id"
+          },
+          "version_id": {
+            "anyOf": [
+              {
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Version Id"
+          }
+        },
+        "required": [
+          "query",
+          "top_k",
+          "document_id",
+          "version_id"
+        ],
+        "title": "LookupRequest",
+        "type": "object"
+      },
+      "LookupResult": {
+        "additionalProperties": false,
+        "properties": {
+          "request": {
+            "$ref": "#/components/schemas/LookupRequest-Output"
+          },
+          "scope": {
+            "$ref": "#/components/schemas/LookupScope"
+          },
+          "status": {
+            "enum": [
+              "matched",
+              "needs_input",
+              "no_match"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "choices": {
+            "items": {
+              "$ref": "#/components/schemas/LookupChoice"
+            },
+            "title": "Choices",
+            "type": "array"
+          },
+          "hits": {
+            "items": {
+              "$ref": "#/components/schemas/Hit"
+            },
+            "title": "Hits",
+            "type": "array"
+          }
+        },
+        "required": [
+          "request",
+          "scope",
+          "status",
+          "choices",
+          "hits"
+        ],
+        "title": "LookupResult",
+        "type": "object"
+      },
+      "LookupScope": {
+        "additionalProperties": false,
+        "properties": {
+          "document_id": {
+            "anyOf": [
+              {
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Document Id"
+          },
+          "version_id": {
+            "anyOf": [
+              {
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Version Id"
+          },
+          "article_no": {
+            "anyOf": [
+              {
+                "minLength": 1,
+                "pattern": "\\S",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Article No"
+          },
+          "keywords": {
+            "anyOf": [
+              {
+                "minLength": 1,
+                "pattern": "\\S",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Keywords"
+          }
+        },
+        "required": [
+          "document_id",
+          "version_id",
+          "article_no",
+          "keywords"
+        ],
+        "title": "LookupScope",
+        "type": "object"
+      },
       "Match": {
         "additionalProperties": false,
         "properties": {
@@ -897,6 +1272,23 @@
           "data"
         ],
         "title": "Result[Evidence]",
+        "type": "object"
+      },
+      "Result_LookupResult_": {
+        "additionalProperties": false,
+        "properties": {
+          "snapshot": {
+            "$ref": "#/components/schemas/Snapshot"
+          },
+          "data": {
+            "$ref": "#/components/schemas/LookupResult"
+          }
+        },
+        "required": [
+          "snapshot",
+          "data"
+        ],
+        "title": "Result[LookupResult]",
         "type": "object"
       },
       "Result_SearchResult_": {
