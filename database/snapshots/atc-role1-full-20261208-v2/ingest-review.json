@@ -1,0 +1,829 @@
+{
+  "snapshot": {
+    "snapshot_id": "atc-role1-full-20261208-v2",
+    "dataset_kind": "sample",
+    "schema_version": "1.0",
+    "content_sha256": "df61668446d783f29ab6764ef5ad27e14919d874c62879d2659023b2ab70a95a",
+    "counts": {
+      "documents": 2,
+      "versions": 2,
+      "clauses": 49,
+      "evidence": 49,
+      "relations": 33,
+      "synonyms": 0
+    }
+  },
+  "base_snapshot": {
+    "snapshot_id": "atc-role1-full-20261208-v1",
+    "dataset_kind": "sample",
+    "schema_version": "1.0",
+    "content_sha256": "eb83b30a0040b1f6af78bb23cb543a8d92f1b8fa4911a554581ffd975216eb5c",
+    "counts": {
+      "documents": 2,
+      "versions": 2,
+      "clauses": 40,
+      "evidence": 40,
+      "relations": 23,
+      "synonyms": 0
+    }
+  },
+  "source_workbook": {
+    "name": "一号工作-条款示例.xlsx",
+    "sha256": "bd13b0614d91ffd9ecaf418da87ae01cfba09a5f8d137e18777687a5f7d01791"
+  },
+  "official_sources": {
+    "MHL-2025": {
+      "source_url": "https://www.caac.gov.cn/XXGK/XXGK/FLFG/202512/t20251227_229597.html",
+      "retrieved_on": "2026-12-08",
+      "html_sha256": "e0fb4bd774d5f8544ce4eddb81c1d4f375b1e506bd9e89d37e93d3f12df59736",
+      "articles_in_source": 262
+    },
+    "KGZ-2022": {
+      "source_url": "https://xxgk.mot.gov.cn/2020/gz/202303/t20230329_3783866.html",
+      "retrieved_on": "2026-12-08",
+      "html_sha256": "16f8f238dc0b0bdec466b59c3151d4ea9ba61476223f909bc20b94f1f9fe533e",
+      "articles_in_source": 649
+    }
+  },
+  "added_evidence_ids": [
+    "MHL-2025-034-001",
+    "KGZ-2022-225-001",
+    "KGZ-2022-240-001",
+    "KGZ-2022-092-001",
+    "MHL-2025-202-001",
+    "KGZ-2022-031-001",
+    "MHL-2025-096-001",
+    "KGZ-2022-142-001",
+    "KGZ-2022-248-001"
+  ],
+  "expanded_excerpt_ids": [
+    "MHL-2025-031-001",
+    "MHL-2025-052-001",
+    "MHL-2025-163-001",
+    "KGZ-2022-014-001",
+    "KGZ-2022-020-001",
+    "KGZ-2022-127-001",
+    "KGZ-2022-135-001",
+    "KGZ-2022-141-001",
+    "KGZ-2022-284-001",
+    "KGZ-2022-319-001",
+    "KGZ-2022-389-001",
+    "KGZ-2022-519-001"
+  ],
+  "evidence_provenance": [
+    {
+      "evidence_id": "MHL-2025-011-001",
+      "version_id": "MHL-2025",
+      "article_no": "第十一条",
+      "source_url": "https://www.caac.gov.cn/XXGK/XXGK/FLFG/202512/t20251227_229597.html",
+      "locator": "第二章 民用航空器 第一节 民用航空器国籍 第十一条",
+      "coverage": "full",
+      "paragraph_count": 1,
+      "body_sha256": "71cb23b261e1dc3836216a77c35e0368781e57c9789dbc4405a404fe4358f952",
+      "original_workbook_row": 12,
+      "workbook_reference_cells": []
+    },
+    {
+      "evidence_id": "MHL-2025-031-001",
+      "version_id": "MHL-2025",
+      "article_no": "第三十一条",
+      "source_url": "https://www.caac.gov.cn/XXGK/XXGK/FLFG/202512/t20251227_229597.html",
+      "locator": "第二章 民用航空器 第三节 民用航空器适航管理 第三十一条",
+      "coverage": "full",
+      "paragraph_count": 3,
+      "body_sha256": "dabbcce7f61193cfc6b19ac264b4897cc34360a05094570c80d61239d7d4efda",
+      "original_workbook_row": 13,
+      "workbook_reference_cells": []
+    },
+    {
+      "evidence_id": "MHL-2025-036-001",
+      "version_id": "MHL-2025",
+      "article_no": "第三十六条",
+      "source_url": "https://www.caac.gov.cn/XXGK/XXGK/FLFG/202512/t20251227_229597.html",
+      "locator": "第三章 航空人员 第一节 一般规定 第三十六条",
+      "coverage": "full",
+      "paragraph_count": 3,
+      "body_sha256": "1c601314ebd023dfec21c5ccf89397da48b0088dd583a3782c36e6dd8b1ccb8c",
+      "original_workbook_row": 14,
+      "workbook_reference_cells": []
+    },
+    {
+      "evidence_id": "MHL-2025-037-001",
+      "version_id": "MHL-2025",
+      "article_no": "第三十七条",
+      "source_url": "https://www.caac.gov.cn/XXGK/XXGK/FLFG/202512/t20251227_229597.html",
+      "locator": "第三章 航空人员 第一节 一般规定 第三十七条",
+      "coverage": "full",
+      "paragraph_count": 2,
+      "body_sha256": "ecf43ae2b61773bfa6fde115a8b0bedee50da9258b174d17bf5db957f4f30f24",
+      "original_workbook_row": 15,
+      "workbook_reference_cells": []
+    },
+    {
+      "evidence_id": "MHL-2025-052-001",
+      "version_id": "MHL-2025",
+      "article_no": "第五十二条",
+      "source_url": "https://www.caac.gov.cn/XXGK/XXGK/FLFG/202512/t20251227_229597.html",
+      "locator": "第四章 民用机场 第一节 一般规定 第五十二条",
+      "coverage": "full",
+      "paragraph_count": 4,
+      "body_sha256": "733db76a2ccc2a022c4716b65b71357631b7f9e69ee8a6210ad704a94c40cf5f",
+      "original_workbook_row": 16,
+      "workbook_reference_cells": []
+    },
+    {
+      "evidence_id": "MHL-2025-073-001",
+      "version_id": "MHL-2025",
+      "article_no": "第七十三条",
+      "source_url": "https://www.caac.gov.cn/XXGK/XXGK/FLFG/202512/t20251227_229597.html",
+      "locator": "第五章 空中航行 第一节 空域管理 第七十三条",
+      "coverage": "full",
+      "paragraph_count": 1,
+      "body_sha256": "948df57949a97422045ffe881d124401a59c403a05877620dd1d3053de92826a",
+      "original_workbook_row": 17,
+      "workbook_reference_cells": []
+    },
+    {
+      "evidence_id": "MHL-2025-076-001",
+      "version_id": "MHL-2025",
+      "article_no": "第七十六条",
+      "source_url": "https://www.caac.gov.cn/XXGK/XXGK/FLFG/202512/t20251227_229597.html",
+      "locator": "第五章 空中航行 第二节 飞行管理 第七十六条",
+      "coverage": "full",
+      "paragraph_count": 1,
+      "body_sha256": "56901c18bac50c67cfe5139aa80d7e74ef2224a62072fcd299f4e8d3f0c79384",
+      "original_workbook_row": 18,
+      "workbook_reference_cells": []
+    },
+    {
+      "evidence_id": "MHL-2025-079-001",
+      "version_id": "MHL-2025",
+      "article_no": "第七十九条",
+      "source_url": "https://www.caac.gov.cn/XXGK/XXGK/FLFG/202512/t20251227_229597.html",
+      "locator": "第五章 空中航行 第二节 飞行管理 第七十九条",
+      "coverage": "full",
+      "paragraph_count": 2,
+      "body_sha256": "a664528c4230d32754ce76d7d13f6f8d83de1618390abce71f9e094750d94477",
+      "original_workbook_row": 19,
+      "workbook_reference_cells": []
+    },
+    {
+      "evidence_id": "MHL-2025-080-001",
+      "version_id": "MHL-2025",
+      "article_no": "第八十条",
+      "source_url": "https://www.caac.gov.cn/XXGK/XXGK/FLFG/202512/t20251227_229597.html",
+      "locator": "第五章 空中航行 第二节 飞行管理 第八十条",
+      "coverage": "full",
+      "paragraph_count": 4,
+      "body_sha256": "ba36dd7b8d94a957c59667738f014116bcbdd652a6fbcd4d7fc2e2c29d14386a",
+      "original_workbook_row": 20,
+      "workbook_reference_cells": []
+    },
+    {
+      "evidence_id": "MHL-2025-082-001",
+      "version_id": "MHL-2025",
+      "article_no": "第八十二条",
+      "source_url": "https://www.caac.gov.cn/XXGK/XXGK/FLFG/202512/t20251227_229597.html",
+      "locator": "第五章 空中航行 第二节 飞行管理 第八十二条",
+      "coverage": "full",
+      "paragraph_count": 2,
+      "body_sha256": "222e5effc3f894053d5678e6e165eca63f4bbbbb5e37477e4c7ac58e3206a501",
+      "original_workbook_row": 21,
+      "workbook_reference_cells": []
+    },
+    {
+      "evidence_id": "MHL-2025-083-001",
+      "version_id": "MHL-2025",
+      "article_no": "第八十三条",
+      "source_url": "https://www.caac.gov.cn/XXGK/XXGK/FLFG/202512/t20251227_229597.html",
+      "locator": "第五章 空中航行 第二节 飞行管理 第八十三条",
+      "coverage": "full",
+      "paragraph_count": 4,
+      "body_sha256": "b52cd4397dbbd59fd73d734e5b578c8ca7d7c35de74c05056200e4ce0ab824e5",
+      "original_workbook_row": 22,
+      "workbook_reference_cells": []
+    },
+    {
+      "evidence_id": "MHL-2025-084-001",
+      "version_id": "MHL-2025",
+      "article_no": "第八十四条",
+      "source_url": "https://www.caac.gov.cn/XXGK/XXGK/FLFG/202512/t20251227_229597.html",
+      "locator": "第五章 空中航行 第二节 飞行管理 第八十四条",
+      "coverage": "full",
+      "paragraph_count": 3,
+      "body_sha256": "65c3c1c2933d7ade4b16f8f3668db29799e85e30e916322f8138676f186fe36a",
+      "original_workbook_row": 23,
+      "workbook_reference_cells": []
+    },
+    {
+      "evidence_id": "MHL-2025-085-001",
+      "version_id": "MHL-2025",
+      "article_no": "第八十五条",
+      "source_url": "https://www.caac.gov.cn/XXGK/XXGK/FLFG/202512/t20251227_229597.html",
+      "locator": "第五章 空中航行 第二节 飞行管理 第八十五条",
+      "coverage": "full",
+      "paragraph_count": 2,
+      "body_sha256": "e3fa047c30728ee5c249b2775993a1fad994bc5f1cd872a48093323d61eab10c",
+      "original_workbook_row": 24,
+      "workbook_reference_cells": []
+    },
+    {
+      "evidence_id": "MHL-2025-086-001",
+      "version_id": "MHL-2025",
+      "article_no": "第八十六条",
+      "source_url": "https://www.caac.gov.cn/XXGK/XXGK/FLFG/202512/t20251227_229597.html",
+      "locator": "第五章 空中航行 第三节 飞行保障 第八十六条",
+      "coverage": "full",
+      "paragraph_count": 4,
+      "body_sha256": "cb8826665516fd8560b88d0dfd73343afbe46dcde46b95b9c0aaf67839f89dfc",
+      "original_workbook_row": 25,
+      "workbook_reference_cells": []
+    },
+    {
+      "evidence_id": "MHL-2025-088-001",
+      "version_id": "MHL-2025",
+      "article_no": "第八十八条",
+      "source_url": "https://www.caac.gov.cn/XXGK/XXGK/FLFG/202512/t20251227_229597.html",
+      "locator": "第五章 空中航行 第三节 飞行保障 第八十八条",
+      "coverage": "full",
+      "paragraph_count": 2,
+      "body_sha256": "2956afba57fe93dac0258eaaed8e3e3f58590f3defd48ef0dac8ab4d6b5ce355",
+      "original_workbook_row": 26,
+      "workbook_reference_cells": []
+    },
+    {
+      "evidence_id": "MHL-2025-098-001",
+      "version_id": "MHL-2025",
+      "article_no": "第九十八条",
+      "source_url": "https://www.caac.gov.cn/XXGK/XXGK/FLFG/202512/t20251227_229597.html",
+      "locator": "第六章 公共航空运输 第一节 一般规定 第九十八条",
+      "coverage": "full",
+      "paragraph_count": 1,
+      "body_sha256": "5adbc351bed928acfc99089c6b26404ae1656dc16e7b5e322ae2117c8b1ccb44",
+      "original_workbook_row": 27,
+      "workbook_reference_cells": []
+    },
+    {
+      "evidence_id": "MHL-2025-157-001",
+      "version_id": "MHL-2025",
+      "article_no": "第一百五十七条",
+      "source_url": "https://www.caac.gov.cn/XXGK/XXGK/FLFG/202512/t20251227_229597.html",
+      "locator": "第七章 通用航空 第一百五十七条",
+      "coverage": "full",
+      "paragraph_count": 1,
+      "body_sha256": "cf5c3fa66752ed7db93f38104fc19eea1a09eae68ec54689f58414b5325cceff",
+      "original_workbook_row": 28,
+      "workbook_reference_cells": []
+    },
+    {
+      "evidence_id": "MHL-2025-163-001",
+      "version_id": "MHL-2025",
+      "article_no": "第一百六十三条",
+      "source_url": "https://www.caac.gov.cn/XXGK/XXGK/FLFG/202512/t20251227_229597.html",
+      "locator": "第八章 民用航空安全保卫 第一百六十三条",
+      "coverage": "full",
+      "paragraph_count": 2,
+      "body_sha256": "d9cb501b4cd0e1dd91af91b2de89872db1057996334c2a70f5f1a0b03cc3405e",
+      "original_workbook_row": 29,
+      "workbook_reference_cells": []
+    },
+    {
+      "evidence_id": "MHL-2025-173-001",
+      "version_id": "MHL-2025",
+      "article_no": "第一百七十三条",
+      "source_url": "https://www.caac.gov.cn/XXGK/XXGK/FLFG/202512/t20251227_229597.html",
+      "locator": "第九章 搜寻援救和事故调查 第一百七十三条",
+      "coverage": "full",
+      "paragraph_count": 1,
+      "body_sha256": "224fffb1267c4e2eee5ab1f3b0c88405aeb045e2b69f917f77070e08a7c0b879",
+      "original_workbook_row": 30,
+      "workbook_reference_cells": []
+    },
+    {
+      "evidence_id": "MHL-2025-262-001",
+      "version_id": "MHL-2025",
+      "article_no": "第二百六十二条",
+      "source_url": "https://www.caac.gov.cn/XXGK/XXGK/FLFG/202512/t20251227_229597.html",
+      "locator": "第十六章 附　　则 第二百六十二条",
+      "coverage": "full",
+      "paragraph_count": 1,
+      "body_sha256": "7a5ad3540b63ecc7a787b45fa42c15a54e61578e6289fb7c8a9fd7132f1226d7",
+      "original_workbook_row": 31,
+      "workbook_reference_cells": []
+    },
+    {
+      "evidence_id": "KGZ-2022-004-001",
+      "version_id": "KGZ-2022",
+      "article_no": "第四条",
+      "source_url": "https://xxgk.mot.gov.cn/2020/gz/202303/t20230329_3783866.html",
+      "locator": "第一章 总  则 第四条",
+      "coverage": "full",
+      "paragraph_count": 1,
+      "body_sha256": "cee109ec8b896c10e3cfd1f05192283a044a13eb75c05d2e37e5a63d46533c74",
+      "original_workbook_row": 32,
+      "workbook_reference_cells": []
+    },
+    {
+      "evidence_id": "KGZ-2022-005-001",
+      "version_id": "KGZ-2022",
+      "article_no": "第五条",
+      "source_url": "https://xxgk.mot.gov.cn/2020/gz/202303/t20230329_3783866.html",
+      "locator": "第一章 总  则 第五条",
+      "coverage": "full",
+      "paragraph_count": 4,
+      "body_sha256": "e5307639a2678f33ac5df8b52d3b4acb4055cbb1d2116de033b84c866c15af79",
+      "original_workbook_row": 33,
+      "workbook_reference_cells": []
+    },
+    {
+      "evidence_id": "KGZ-2022-006-001",
+      "version_id": "KGZ-2022",
+      "article_no": "第六条",
+      "source_url": "https://xxgk.mot.gov.cn/2020/gz/202303/t20230329_3783866.html",
+      "locator": "第一章 总  则 第六条",
+      "coverage": "full",
+      "paragraph_count": 4,
+      "body_sha256": "dfbd940ae5fce3525bf0d5752730a57f3ae1535a9160dc35d2fdb972737d2885",
+      "original_workbook_row": 34,
+      "workbook_reference_cells": []
+    },
+    {
+      "evidence_id": "KGZ-2022-014-001",
+      "version_id": "KGZ-2022",
+      "article_no": "第十四条",
+      "source_url": "https://xxgk.mot.gov.cn/2020/gz/202303/t20230329_3783866.html",
+      "locator": "第二章 机构与运行管理 第一节 空中交通管制单位 第十四条",
+      "coverage": "full",
+      "paragraph_count": 5,
+      "body_sha256": "2a4bc63eeaced48329c5e24290cf89f8123596f21903713206b771bb94714231",
+      "original_workbook_row": 35,
+      "workbook_reference_cells": []
+    },
+    {
+      "evidence_id": "KGZ-2022-020-001",
+      "version_id": "KGZ-2022",
+      "article_no": "第二十条",
+      "source_url": "https://xxgk.mot.gov.cn/2020/gz/202303/t20230329_3783866.html",
+      "locator": "第二章 机构与运行管理 第一节 空中交通管制单位 第二十条",
+      "coverage": "full",
+      "paragraph_count": 7,
+      "body_sha256": "8d50a355aced4f438ffe1727aee75415716883cf55ca0a670431ec15e50bb2ed",
+      "original_workbook_row": 36,
+      "workbook_reference_cells": []
+    },
+    {
+      "evidence_id": "KGZ-2022-071-001",
+      "version_id": "KGZ-2022",
+      "article_no": "第七十一条",
+      "source_url": "https://xxgk.mot.gov.cn/2020/gz/202303/t20230329_3783866.html",
+      "locator": "第三章 管制员执照及培训 第一节 管制员执照 第七十一条",
+      "coverage": "full",
+      "paragraph_count": 1,
+      "body_sha256": "8561d87c3f083f374f251fd924edbf56bf2daaa71b303e3722fdeed68cf7d9cb",
+      "original_workbook_row": 37,
+      "workbook_reference_cells": []
+    },
+    {
+      "evidence_id": "KGZ-2022-079-001",
+      "version_id": "KGZ-2022",
+      "article_no": "第七十九条",
+      "source_url": "https://xxgk.mot.gov.cn/2020/gz/202303/t20230329_3783866.html",
+      "locator": "第四章 空  域 第一节 一般规定 第七十九条",
+      "coverage": "full",
+      "paragraph_count": 1,
+      "body_sha256": "8d81013e22bbf0da816e458f4eeae4681855c9e7b464f4a84102814d94442c31",
+      "original_workbook_row": 38,
+      "workbook_reference_cells": []
+    },
+    {
+      "evidence_id": "KGZ-2022-084-001",
+      "version_id": "KGZ-2022",
+      "article_no": "第八十四条",
+      "source_url": "https://xxgk.mot.gov.cn/2020/gz/202303/t20230329_3783866.html",
+      "locator": "第四章 空  域 第三节 管制空域 第八十四条",
+      "coverage": "full",
+      "paragraph_count": 1,
+      "body_sha256": "d36e5f06406bd3bf182623e131984235e236178663e6eba0f49fca301987f401",
+      "original_workbook_row": 39,
+      "workbook_reference_cells": []
+    },
+    {
+      "evidence_id": "KGZ-2022-109-001",
+      "version_id": "KGZ-2022",
+      "article_no": "第一百零九条",
+      "source_url": "https://xxgk.mot.gov.cn/2020/gz/202303/t20230329_3783866.html",
+      "locator": "第五章 一般规则 第一节 空中交通管制服务的提供 第一百零九条",
+      "coverage": "full",
+      "paragraph_count": 3,
+      "body_sha256": "3cde6406917ae6c2c683951da53595e0bd5c96c2878052f7ed3522604a14d6e1",
+      "original_workbook_row": 40,
+      "workbook_reference_cells": []
+    },
+    {
+      "evidence_id": "KGZ-2022-127-001",
+      "version_id": "KGZ-2022",
+      "article_no": "第一百二十七条",
+      "source_url": "https://xxgk.mot.gov.cn/2020/gz/202303/t20230329_3783866.html",
+      "locator": "第五章 一般规则 第四节 管制员的执勤 第一百二十七条",
+      "coverage": "full",
+      "paragraph_count": 8,
+      "body_sha256": "cd73dc7671be45b351130ff904ccbf2019e8030f5b4003273dbe47bd08a7af8a",
+      "original_workbook_row": 41,
+      "workbook_reference_cells": []
+    },
+    {
+      "evidence_id": "KGZ-2022-128-001",
+      "version_id": "KGZ-2022",
+      "article_no": "第一百二十八条",
+      "source_url": "https://xxgk.mot.gov.cn/2020/gz/202303/t20230329_3783866.html",
+      "locator": "第五章 一般规则 第四节 管制员的执勤 第一百二十八条",
+      "coverage": "full",
+      "paragraph_count": 5,
+      "body_sha256": "2c000a158bb0834dd24e74e16517a77811168dd88d347c6779eefe5ec0e18f44",
+      "original_workbook_row": 42,
+      "workbook_reference_cells": []
+    },
+    {
+      "evidence_id": "KGZ-2022-130-001",
+      "version_id": "KGZ-2022",
+      "article_no": "第一百三十条",
+      "source_url": "https://xxgk.mot.gov.cn/2020/gz/202303/t20230329_3783866.html",
+      "locator": "第五章 一般规则 第五节 飞行申请和飞行计划 第一百三十条",
+      "coverage": "full",
+      "paragraph_count": 1,
+      "body_sha256": "67e369f5593a4c44930dbed6802cc2b23adeba00fc48ecebced45ba0637f9056",
+      "original_workbook_row": 43,
+      "workbook_reference_cells": []
+    },
+    {
+      "evidence_id": "KGZ-2022-133-001",
+      "version_id": "KGZ-2022",
+      "article_no": "第一百三十三条",
+      "source_url": "https://xxgk.mot.gov.cn/2020/gz/202303/t20230329_3783866.html",
+      "locator": "第五章 一般规则 第六节 飞行进程单 第一百三十三条",
+      "coverage": "full",
+      "paragraph_count": 1,
+      "body_sha256": "601e0ff60d4d49d8e2f4fc2320a114870f0b121e4178e140bf5b6e30001e3ff3",
+      "original_workbook_row": 44,
+      "workbook_reference_cells": []
+    },
+    {
+      "evidence_id": "KGZ-2022-135-001",
+      "version_id": "KGZ-2022",
+      "article_no": "第一百三十五条",
+      "source_url": "https://xxgk.mot.gov.cn/2020/gz/202303/t20230329_3783866.html",
+      "locator": "第五章 一般规则 第七节 气象情报 第一百三十五条",
+      "coverage": "full",
+      "paragraph_count": 2,
+      "body_sha256": "0e0e325da276f45de021b3e7a4eb11b82fcc992f6eca3c3905917746f91d7b9a",
+      "original_workbook_row": 45,
+      "workbook_reference_cells": []
+    },
+    {
+      "evidence_id": "KGZ-2022-141-001",
+      "version_id": "KGZ-2022",
+      "article_no": "第一百四十一条",
+      "source_url": "https://xxgk.mot.gov.cn/2020/gz/202303/t20230329_3783866.html",
+      "locator": "第五章 一般规则 第八节 高度表拨正和过渡高度 第一百四十一条",
+      "coverage": "full",
+      "paragraph_count": 5,
+      "body_sha256": "c4f1738ac1353886dbc31fee2bd0b37a34cc67d05c6f16596311de838b6b1fc9",
+      "original_workbook_row": 46,
+      "workbook_reference_cells": []
+    },
+    {
+      "evidence_id": "KGZ-2022-247-001",
+      "version_id": "KGZ-2022",
+      "article_no": "第二百四十七条",
+      "source_url": "https://xxgk.mot.gov.cn/2020/gz/202303/t20230329_3783866.html",
+      "locator": "第六章 管制间隔的方法和标准 第五节 航空器尾流间隔标准 第二百四十七条",
+      "coverage": "full",
+      "paragraph_count": 5,
+      "body_sha256": "7e1d448f9c471098d30fdaa9c56831405fc7c069633f30b20f4e5a6ec6860aec",
+      "original_workbook_row": 47,
+      "workbook_reference_cells": []
+    },
+    {
+      "evidence_id": "KGZ-2022-284-001",
+      "version_id": "KGZ-2022",
+      "article_no": "第二百八十四条",
+      "source_url": "https://xxgk.mot.gov.cn/2020/gz/202303/t20230329_3783866.html",
+      "locator": "第七章 机场和进近管制服务 第三节 跑道的选择和使用 第二百八十四条",
+      "coverage": "full",
+      "paragraph_count": 5,
+      "body_sha256": "f967de5a814fc1405cb76f97ea55c3eab3e570c158a943ed5f691ea4f84c21bf",
+      "original_workbook_row": 48,
+      "workbook_reference_cells": []
+    },
+    {
+      "evidence_id": "KGZ-2022-319-001",
+      "version_id": "KGZ-2022",
+      "article_no": "第三百一十九条",
+      "source_url": "https://xxgk.mot.gov.cn/2020/gz/202303/t20230329_3783866.html",
+      "locator": "第七章 机场和进近管制服务 第五节 进场管制 第三百一十九条",
+      "coverage": "full",
+      "paragraph_count": 5,
+      "body_sha256": "d372e38ee50ea9f432ec470bf9ad306da3c34d0ca95fdb01a7f53ed69e3011be",
+      "original_workbook_row": 49,
+      "workbook_reference_cells": []
+    },
+    {
+      "evidence_id": "KGZ-2022-389-001",
+      "version_id": "KGZ-2022",
+      "article_no": "第三百八十九条",
+      "source_url": "https://xxgk.mot.gov.cn/2020/gz/202303/t20230329_3783866.html",
+      "locator": "第十一章 雷达管制 第二节 航空器二次监视雷达应答机使用和高度确认 第三百八十九条",
+      "coverage": "full",
+      "paragraph_count": 7,
+      "body_sha256": "8f3880dc773ebd34fd5a87b8bc4ee04fcca8cbdd1d19ea182fde2a0c6bae6377",
+      "original_workbook_row": 50,
+      "workbook_reference_cells": []
+    },
+    {
+      "evidence_id": "KGZ-2022-519-001",
+      "version_id": "KGZ-2022",
+      "article_no": "第五百一十九条",
+      "source_url": "https://xxgk.mot.gov.cn/2020/gz/202303/t20230329_3783866.html",
+      "locator": "第十三章 飞行情报服务和告警服务 第二节 告警服务 第五百一十九条",
+      "coverage": "full",
+      "paragraph_count": 16,
+      "body_sha256": "c55bfe79172d65835eabb1c268a92826f547a9efcbd90195f167a20a39c4ec8d",
+      "original_workbook_row": 51,
+      "workbook_reference_cells": []
+    },
+    {
+      "evidence_id": "MHL-2025-034-001",
+      "version_id": "MHL-2025",
+      "article_no": "第三十四条",
+      "source_url": "https://www.caac.gov.cn/XXGK/XXGK/FLFG/202512/t20251227_229597.html",
+      "locator": "第二章 民用航空器 第三节 民用航空器适航管理 第三十四条",
+      "coverage": "full",
+      "paragraph_count": 2,
+      "body_sha256": "de1b5a8ad60f81c950e8ac6d0af61e597234d17ef659e4f29f938d929b96faa2",
+      "original_workbook_row": null,
+      "workbook_reference_cells": [
+        "I13"
+      ]
+    },
+    {
+      "evidence_id": "KGZ-2022-225-001",
+      "version_id": "KGZ-2022",
+      "article_no": "第二百二十五条",
+      "source_url": "https://xxgk.mot.gov.cn/2020/gz/202303/t20230329_3783866.html",
+      "locator": "第六章 管制间隔的方法和标准 第三节 仪表飞行水平间隔 第二百二十五条",
+      "coverage": "full",
+      "paragraph_count": 2,
+      "body_sha256": "59f684e3d8be24c8bcbfc234865cc27a5cd84b4755e7ba3a998bab3a8fb7fa7e",
+      "original_workbook_row": null,
+      "workbook_reference_cells": [
+        "I19",
+        "I40"
+      ]
+    },
+    {
+      "evidence_id": "KGZ-2022-240-001",
+      "version_id": "KGZ-2022",
+      "article_no": "第二百四十条",
+      "source_url": "https://xxgk.mot.gov.cn/2020/gz/202303/t20230329_3783866.html",
+      "locator": "第六章 管制间隔的方法和标准 第四节 目视飞行水平间隔 第二百四十条",
+      "coverage": "full",
+      "paragraph_count": 1,
+      "body_sha256": "880b0cbdbce36349973ccc1ec29fad60cd71aae69b78cf075252e3e20205544c",
+      "original_workbook_row": null,
+      "workbook_reference_cells": [
+        "I20"
+      ]
+    },
+    {
+      "evidence_id": "KGZ-2022-092-001",
+      "version_id": "KGZ-2022",
+      "article_no": "第九十二条",
+      "source_url": "https://xxgk.mot.gov.cn/2020/gz/202303/t20230329_3783866.html",
+      "locator": "第四章 空  域 第四节 空中危险区、空中限制区、空中禁区 第九十二条",
+      "coverage": "full",
+      "paragraph_count": 3,
+      "body_sha256": "f9198b45c3514adeb3b64f7aedbb93b0baf1f83ae06a221d986ab867ea95faed",
+      "original_workbook_row": null,
+      "workbook_reference_cells": [
+        "I21"
+      ]
+    },
+    {
+      "evidence_id": "MHL-2025-202-001",
+      "version_id": "MHL-2025",
+      "article_no": "第二百零二条",
+      "source_url": "https://www.caac.gov.cn/XXGK/XXGK/FLFG/202512/t20251227_229597.html",
+      "locator": "第十一章 对外国民用航空器的特别规定 第二百零二条",
+      "coverage": "full",
+      "paragraph_count": 2,
+      "body_sha256": "64f532155c32ae19c043c265a5fb5faf97120837a6e463c5a4ddf7e7f0397ebf",
+      "original_workbook_row": null,
+      "workbook_reference_cells": [
+        "I24"
+      ]
+    },
+    {
+      "evidence_id": "KGZ-2022-031-001",
+      "version_id": "KGZ-2022",
+      "article_no": "第三十一条",
+      "source_url": "https://xxgk.mot.gov.cn/2020/gz/202303/t20230329_3783866.html",
+      "locator": "第二章 机构与运行管理 第四节 空中交通服务应急预案 第三十一条",
+      "coverage": "full",
+      "paragraph_count": 1,
+      "body_sha256": "aaccbcada4f1f9468c6f2c3185168b9f31df832a4e7a7a5a2813cfe9f0af34d8",
+      "original_workbook_row": null,
+      "workbook_reference_cells": [
+        "I30"
+      ]
+    },
+    {
+      "evidence_id": "MHL-2025-096-001",
+      "version_id": "MHL-2025",
+      "article_no": "第九十六条",
+      "source_url": "https://www.caac.gov.cn/XXGK/XXGK/FLFG/202512/t20251227_229597.html",
+      "locator": "第五章 空中航行 第三节 飞行保障 第九十六条",
+      "coverage": "full",
+      "paragraph_count": 2,
+      "body_sha256": "e5455af613512b57529290c0ab9f1e84b8bf1a40fd47e750ac23fe9585b93d02",
+      "original_workbook_row": null,
+      "workbook_reference_cells": [
+        "I45"
+      ]
+    },
+    {
+      "evidence_id": "KGZ-2022-142-001",
+      "version_id": "KGZ-2022",
+      "article_no": "第一百四十二条",
+      "source_url": "https://xxgk.mot.gov.cn/2020/gz/202303/t20230329_3783866.html",
+      "locator": "第五章 一般规则 第八节 高度表拨正和过渡高度 第一百四十二条",
+      "coverage": "full",
+      "paragraph_count": 1,
+      "body_sha256": "e7be9df58bc6ed8efc2271a594c4a35211b49f0982f519ce703e878b5e6526e2",
+      "original_workbook_row": null,
+      "workbook_reference_cells": [
+        "I46"
+      ]
+    },
+    {
+      "evidence_id": "KGZ-2022-248-001",
+      "version_id": "KGZ-2022",
+      "article_no": "第二百四十八条",
+      "source_url": "https://xxgk.mot.gov.cn/2020/gz/202303/t20230329_3783866.html",
+      "locator": "第六章 管制间隔的方法和标准 第五节 航空器尾流间隔标准 第二百四十八条",
+      "coverage": "full",
+      "paragraph_count": 6,
+      "body_sha256": "7f4d40cd472ad4b3c2d6006803c223e012bd7c681595b7d8a3488cc7c3ba54dc",
+      "original_workbook_row": null,
+      "workbook_reference_cells": [
+        "I47"
+      ]
+    }
+  ],
+  "restored_relations": [
+    {
+      "workbook_cell": "I13",
+      "relation_id": "rel-MHL-2025-031-MHL-2025-034",
+      "from_clause_id": "MHL-2025-031",
+      "to_clause_id": "MHL-2025-034",
+      "relation_type": "主题关联",
+      "evidence_ids": [
+        "MHL-2025-031-001",
+        "MHL-2025-034-001"
+      ],
+      "review_status": "confirmed"
+    },
+    {
+      "workbook_cell": "I19",
+      "relation_id": "rel-MHL-2025-079-KGZ-2022-225",
+      "from_clause_id": "MHL-2025-079",
+      "to_clause_id": "KGZ-2022-225",
+      "relation_type": "主题关联",
+      "evidence_ids": [
+        "MHL-2025-079-001",
+        "KGZ-2022-225-001"
+      ],
+      "review_status": "confirmed"
+    },
+    {
+      "workbook_cell": "I20",
+      "relation_id": "rel-MHL-2025-080-KGZ-2022-240",
+      "from_clause_id": "MHL-2025-080",
+      "to_clause_id": "KGZ-2022-240",
+      "relation_type": "主题关联",
+      "evidence_ids": [
+        "MHL-2025-080-001",
+        "KGZ-2022-240-001"
+      ],
+      "review_status": "confirmed"
+    },
+    {
+      "workbook_cell": "I21",
+      "relation_id": "rel-MHL-2025-082-KGZ-2022-092",
+      "from_clause_id": "MHL-2025-082",
+      "to_clause_id": "KGZ-2022-092",
+      "relation_type": "主题关联",
+      "evidence_ids": [
+        "MHL-2025-082-001",
+        "KGZ-2022-092-001"
+      ],
+      "review_status": "confirmed"
+    },
+    {
+      "workbook_cell": "I24",
+      "relation_id": "rel-MHL-2025-085-MHL-2025-202",
+      "from_clause_id": "MHL-2025-085",
+      "to_clause_id": "MHL-2025-202",
+      "relation_type": "主题关联",
+      "evidence_ids": [
+        "MHL-2025-085-001",
+        "MHL-2025-202-001"
+      ],
+      "review_status": "confirmed"
+    },
+    {
+      "workbook_cell": "I30",
+      "relation_id": "rel-MHL-2025-173-KGZ-2022-031",
+      "from_clause_id": "MHL-2025-173",
+      "to_clause_id": "KGZ-2022-031",
+      "relation_type": "主题关联",
+      "evidence_ids": [
+        "MHL-2025-173-001",
+        "KGZ-2022-031-001"
+      ],
+      "review_status": "confirmed"
+    },
+    {
+      "workbook_cell": "I40",
+      "relation_id": "rel-KGZ-2022-109-KGZ-2022-225",
+      "from_clause_id": "KGZ-2022-109",
+      "to_clause_id": "KGZ-2022-225",
+      "relation_type": "主题关联",
+      "evidence_ids": [
+        "KGZ-2022-109-001",
+        "KGZ-2022-225-001"
+      ],
+      "review_status": "confirmed"
+    },
+    {
+      "workbook_cell": "I45",
+      "relation_id": "rel-KGZ-2022-135-MHL-2025-096",
+      "from_clause_id": "KGZ-2022-135",
+      "to_clause_id": "MHL-2025-096",
+      "relation_type": "主题关联",
+      "evidence_ids": [
+        "KGZ-2022-135-001",
+        "MHL-2025-096-001"
+      ],
+      "review_status": "confirmed"
+    },
+    {
+      "workbook_cell": "I46",
+      "relation_id": "rel-KGZ-2022-141-KGZ-2022-142",
+      "from_clause_id": "KGZ-2022-141",
+      "to_clause_id": "KGZ-2022-142",
+      "relation_type": "主题关联",
+      "evidence_ids": [
+        "KGZ-2022-141-001",
+        "KGZ-2022-142-001"
+      ],
+      "review_status": "confirmed"
+    },
+    {
+      "workbook_cell": "I47",
+      "relation_id": "rel-KGZ-2022-247-KGZ-2022-248",
+      "from_clause_id": "KGZ-2022-247",
+      "to_clause_id": "KGZ-2022-248",
+      "relation_type": "主题关联",
+      "evidence_ids": [
+        "KGZ-2022-247-001",
+        "KGZ-2022-248-001"
+      ],
+      "review_status": "confirmed"
+    }
+  ],
+  "unresolved_relations": [],
+  "exception_fields_pending_review": {
+    "MHL-2025-037-001": "“仅需”概括没有覆盖同条中适用于空勤人员的体检要求。",
+    "MHL-2025-052-001": "原表将另行管理概括为分类豁免，需对照同条后段复核。",
+    "MHL-2025-098-001": "邮件运输是第九十八条定义的内容。章节适用范围的说明见第九十九条。",
+    "KGZ-2022-519-001": "原表泛化了分阶段的例外条件，候选证据只收录已核对的首句。"
+  },
+  "http_checks": {
+    "http_evidence_checked": 49,
+    "restored_edges_checked": 10,
+    "versions": {
+      "MHL": "MHL-2025",
+      "KGZ": "KGZ-2022"
+    },
+    "same_query_top3": {
+      "text": [
+        "KGZ-2022-006-001"
+      ],
+      "structured": [
+        "KGZ-2022-006-001",
+        "KGZ-2022-004-001",
+        "KGZ-2022-005-001"
+      ]
+    }
+  }
+}

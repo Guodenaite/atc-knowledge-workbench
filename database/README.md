@@ -4,6 +4,8 @@
 
 [HTTP OpenAPI](contracts/openapi.json) · [资料包 JSON Schema](contracts/source-bundle.schema.json) · [1 号样例及证据编号表](examples/role1_a/README.md)
 
+完整资料联调使用 [v2 知识库快照](snapshots/atc-role1-full-20261208-v2/README.md)，内含 49 条官网原文证据、33 条关联和双检索复跑命令。
+
 ## 三天交接怎么走
 
 | 阶段 | 交付与接收 | 怎样验收 |
