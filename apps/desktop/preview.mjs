@@ -5,6 +5,7 @@ const routes = new Map([
   ["/", ["./index.html", "text/html"]],
   ["/reader.css", ["./reader.css", "text/css"]],
   ["/assets/tower-at-dawn.webp", ["./assets/tower-at-dawn.webp", "image/webp"]],
+  ["/assets/field-notes.webp", ["./assets/field-notes.webp", "image/webp"]],
   ["/extracts.json", ["./extracts.json", "application/json"]],
   ["/ui.js", ["./ui.js", "text/javascript"]],
   ["/session.json", ["../../contracts/session.example.json", "application/json"]],

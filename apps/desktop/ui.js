@@ -14,11 +14,11 @@ function citation(evidence) {
   const details = document.createElement("details");
   details.className = "citation";
   const locator = evidence.locator.paragraph || "第 " + evidence.locator.page + " 页";
-  details.append(text("summary", "查看依据 · " + (evidence.article_no ?? locator)));
+  details.append(text("summary", "" + (evidence.article_no ?? locator)));
   const body = document.createElement("div");
   body.className = "evidence";
   body.append(text("strong", evidence.document.title), text("blockquote", evidence.original_text));
-  const meta = text("div", [evidence.version.version_label, locator, evidence.evidence_id].join(" · "), "source-meta");
+  const meta = text("div", [evidence.version.version_label, locator].join(" · "), "source-meta");
   if (evidence.version.source_url) {
     const link = text("a", "官方原文 ↗");
     link.href = evidence.version.source_url;
@@ -62,7 +62,8 @@ function openTrace(open) {
   trace.hidden = !open;
   byId("reading").classList.toggle("inspecting", open);
   traceButton.setAttribute("aria-expanded", String(open));
-  traceButton.textContent = open ? "收起溯源" : "查看溯源";
+  traceButton.title = open ? "收起出处" : "查看出处";
+  traceButton.setAttribute("aria-label", traceButton.title);
   preference("trace-open", String(open));
 }
 traceButton.onclick = () => {
@@ -80,18 +81,14 @@ resizeTrace();
 size.oninput = () => { resizeTrace(); preference("trace-width", size.value); };
 openTrace(preference("trace-open") === "true");
 
-function renderSources(extracts, items, steps) {
-  byId("trace-scope").textContent = "快照 " + extracts.snapshot_id;
-  const process = document.createElement("details");
-  process.append(text("summary", "本地查阅记录 · " + steps.length + " 步"));
-  const list = document.createElement("ol");
-  for (const step of steps) list.append(text("li", step));
-  process.append(list);
-  byId("trace-steps").replaceChildren(process);
+function renderSources(items) {
   const strip = byId("source-strip");
   strip.replaceChildren();
   byId("trace-evidence").replaceChildren();
-  if (!items.length) return;
+  if (!items.length) {
+    strip.textContent = "暂无引用。";
+    return;
+  }
   const rail = document.createElement("div");
   rail.className = "strip";
   for (const item of items) {
@@ -106,15 +103,13 @@ function renderSources(extracts, items, steps) {
     };
     rail.append(button);
   }
-  strip.append(text("h3", "引用条款 · " + items.length), rail);
+  strip.append(rail);
   rail.firstElementChild.click();
 }
 function classification(entries) {
   const table = document.createElement("table");
   table.className = "classification";
-  table.createCaption().textContent = "服务分类对照";
-  const head = table.createTHead().insertRow();
-  for (const label of ["层级", "所含服务及依据"]) head.append(text("th", label));
+  table.setAttribute("aria-label", "服务分类对照");
   const body = table.createTBody();
   for (const [item, heading, summary] of entries) {
     const row = body.insertRow();
@@ -135,24 +130,24 @@ async function initReader() {
     const entries = topic.entries.map(([no, heading, summary]) => [
       records.find(item => item.article_no === no), heading, summary
     ]);
-    byId("reader-title").textContent = topic.title;
+    byId("reader-title").textContent = id === "services" ? "服务与管制" : "空管职责";
+    for (const button of document.querySelectorAll("[data-topic]")) button.setAttribute("aria-pressed", String(button.dataset.topic === id));
     byId("reader-meta").textContent = "《民用航空空中交通管理规则》 · 总则";
     output.replaceChildren(id === "services" ? classification(entries) :
       answerRow(entries[0][1], entries[0][2], [entries[0][0]]));
-    renderSources(extracts, entries.map(entry => entry[0]), [
-      "打开预设选读「" + topic.title + "」", "按条号读取本地节选", "关联 " + entries.length + " 条原文"
-    ]);
+    renderSources(entries.map(entry => entry[0]));
   }
   function search(query) {
     const terms = query.normalize("NFKC").trim().split(/\s+/u);
     const matches = records.filter(item =>
       terms.every(term => (item.article_no + " " + item.original_text).includes(term)));
     byId("reader-title").textContent = "查阅「" + query + "」";
-    byId("reader-meta").textContent = "本地 " + records.length + " 条节选 · 命中 " + matches.length + " 条";
+    byId("reader-meta").textContent = "总则 · 第四至六条　/　" + matches.length + " 条结果";
+    for (const button of document.querySelectorAll("[data-topic]")) button.setAttribute("aria-pressed", "false");
     output.replaceChildren(...matches.map(item => answerRow(
       item.article_no, item.original_text.split("。")[0] + "。", [item])));
-    if (!matches.length) output.append(text("p", "当前节选没有匹配项。可以改用条号或关键词，例如「进近」或「告警」。"));
-    renderSources(extracts, matches, ["收到检索词「" + query + "」", "对本地条号、原文逐项匹配", "返回 " + matches.length + " 条依据"]);
+    if (!matches.length) output.append(text("p", "未找到相关条款。试试「进近」或「告警」。"));
+    renderSources(matches);
   }
   function reveal() { byId("reading").scrollIntoView({block:"start"}); }
   byId("source-search").onsubmit = event => {
@@ -170,7 +165,7 @@ async function initReader() {
   };
   showTopic("services");
 }
-initReader().catch(err => byId("answers").textContent = "本地节选载入失败：" + err.message);
+initReader().catch(err => byId("answers").textContent = "条款载入失败：" + err.message);
 
 const lab = byId("lab");
 
@@ -271,11 +266,11 @@ byId("gateway-form").onsubmit = async event => {
       headers: {"Content-Type": "application/json"},
       body: JSON.stringify({model: selected, messages: [{role: "user", content: question}]})
     }, 195000);
-    reply.replaceChildren(
-      text("p", result.content, "gateway-content"),
+    const info = document.createElement("details");
+    info.append(text("summary", "调用详情"),
       text("p", "所选模型 " + selected + " · 实际模型 " + result.actual_model + " · " + result.latency_ms + " ms"),
-      text("p", "调用编号 " + result.call_id)
-    );
+      text("p", "调用编号 " + result.call_id));
+    reply.replaceChildren(text("p", result.content, "gateway-content"), info);
   } catch (error) {
     reply.textContent = selected + " 调用失败 · " + error.message;
   } finally {
