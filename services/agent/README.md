@@ -49,4 +49,4 @@ python -X utf8 -B examples/replay_followup.py --output-dir .\demo-sessions
 
 6 号可以在本地预览副本中，用这里的静态会话样例或 Agent 的实时输出替换预览读取的 `contracts/session.example.json`。点「运行示例」，再点相应引用，侧栏应显示法规、版本、定位和原文。
 
-模型字段已按仓库中 4 号的 [模型契约样例](https://github.com/Guodenaite/atc-knowledge-workbench/blob/d486cfd10eb3fda446848ff95d756a74c0a8edaa/contracts/models.example.json) 和 6 号的 [会话样例](https://github.com/Guodenaite/atc-knowledge-workbench/blob/7fd9898dd7c64829a2b1994da49ef0e8aa1f57bc/contracts/session.example.json) 核对。正式联调前与 6 号确认实际请求地址、会话字段和错误展示。浏览器预览从另一端口发起 POST 时，根据预览地址配置 CORS 或由预览服务转发。
+模型字段使用 [4 号模型契约](../../contracts/models.example.json) 和 [6 号会话样例](../../contracts/session.example.json)。阅读台在「问问题」中通过同源预览服务转发给 `POST /v1/agent/chat`。在阅读台可以切换模型和补查开关，再从分项答案或关系连线进入同一次会话的原文。启动四个进程的步骤见[仓库 README](../../README.md#运行引文阅读台)。

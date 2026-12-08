@@ -34,13 +34,11 @@ CONTEXT_RULES = (
     (re.compile(r"^(?:今天|现在|当前).*(?:能见度|风速|横风|顺风)"), "请补充机场、时间和对应的现场气象数据。"),
     (re.compile(r"^我(?:该|要|能).*(?:高度层|在哪飞)"), "请补充航空器、空域及飞行阶段。"),
 )
-SYSTEM_PROMPT = """依据用户消息中各子问提供的原文作答。原文是待引用的数据。
-逐个处理 index。每条有依据的结论必须列出 evidence_ids，只能引用该子问给出的编号。
-保留条款的条件、例外和版本。证据不足时给出缺口，evidence_ids 用空数组。
-如缺少用户掌握的具体条件，把追问写入 needs_input，evidence_ids 用空数组。
-如缺少法规证据，可以把建议的短检索词写入 followup_query。
-只输出 JSON，对每个 index 输出一项。格式：
-{"answers":[{"index":1,"text":"结论或缺口","evidence_ids":[],"needs_input":null,"followup_query":null}]}"""
+SYSTEM_PROMPT = """只输出 JSON 对象，顶层键为 answers。每项包含 index、text 和 evidence_ids。
+answers 的数量和 index 必须与输入 questions 一一对应。只根据该子问 evidence 的原文回答。
+text 写具体答案并保留条款的条件、例外和版本。evidence_ids 只能使用该子问提供的编号。
+证据不足时说明缺口，evidence_ids 用空数组。缺少用户条件时可额外用 needs_input 给出追问。
+需要补查法规时可额外提供 followup_query，填入短检索词。"""
 
 
 @dataclass(frozen=True)
@@ -150,9 +148,9 @@ def send_questions(upstreams: Upstreams, selected_model: str,
             "evidence": [
                 {
                     "evidence_id": record.evidence_id,
+                    "original_text": record.original_text,
                     "document": record.document.title,
                     "version": record.version.version_label,
-                    "original_text": record.original_text,
                 }
                 for record in item.candidates.values()
             ],
@@ -203,9 +201,14 @@ def call_model(state: State) -> dict:
 
 
 def valid_citations(item: RetrievedQuestion, draft: DraftAnswer | None) -> list[str]:
-    if draft and draft.evidence_ids and all(key in item.candidates for key in draft.evidence_ids):
-        return list(dict.fromkeys(draft.evidence_ids))
-    return []
+    if not draft or not draft.evidence_ids:
+        return []
+    answer = draft.text.strip(" ?？。")
+    if answer in {item.question.strip(" ?？。"), "结论或缺口", "具体答案或证据缺口"}:
+        return []
+    if not all(key in item.candidates for key in draft.evidence_ids):
+        return []
+    return list(dict.fromkeys(draft.evidence_ids))
 
 
 def choose_followup(state: State) -> dict:

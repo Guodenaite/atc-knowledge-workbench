@@ -18,7 +18,7 @@ function citation(evidence) {
   const body = document.createElement("div");
   body.className = "evidence";
   body.append(text("strong", evidence.document.title), text("blockquote", evidence.original_text));
-  const meta = text("div", [evidence.version.version_label, locator].join(" · "), "source-meta");
+  const meta = text("div", [evidence.version.version_label, locator, evidence.evidence_id].filter(Boolean).join(" · "), "source-meta");
   if (evidence.version.source_url) {
     const link = text("a", "官方原文 ↗");
     link.href = evidence.version.source_url;
@@ -37,11 +37,10 @@ function answerRow(title, body, evidence) {
   for (const item of evidence) article.append(citation(item));
   return article;
 }
-const snapshot = "atc-role1-full-20261208-v2";
 const body = byId("desk-body");
 const field = byId("source-query");
 const tabs = [...document.querySelectorAll("[data-view]")];
-let catalog, questions, current = "laws", revision = 0;
+let catalog, questions, snapshot, current = "laws", revision = 0;
 let activeSource, lastClaim = "", lastQuestion = "";
 const shelfKey = "atc-topic-notes-v1";
 function button(label, action, className = "action") {
@@ -119,10 +118,12 @@ async function lookup(query, version) {
 let liveSession = null;
 let askPending = false;
 let askError = "";
+let allowFollowup = false;
 async function sendQuestion(raw) {
   const question = raw.trim();
   if (!question || askPending) return;
   const selected = modelMenu.value || "mock";
+  const followup = allowFollowup;
   lastQuestion = question;
   field.value = question;
   askPending = true;
@@ -132,7 +133,7 @@ async function sendQuestion(raw) {
   try {
     const response = await fetch("/api/agent/chat", {
       method: "POST", headers: {"Content-Type":"application/json"},
-      body: JSON.stringify({question, selected_model:selected, snapshot_id:snapshot, enable_followup:false})
+      body: JSON.stringify({question, selected_model:selected, snapshot_id:snapshot, enable_followup:followup}),
     });
     const data = await response.json();
     if (!response.ok) throw Error(data.error?.message || "会话服务暂不可用。");
@@ -145,10 +146,35 @@ async function sendQuestion(raw) {
     if (current === "ask") askView();
   }
 }
+function showSessionGraph(session, evidence) {
+  if (!session.graph?.edges.length) return;
+  const titles = new Map(session.graph.nodes.map(node => [node.id, node.name]));
+  const graph = document.createElement("details");
+  graph.className = "session-graph";
+  graph.append(text("summary", "证据图谱 · " + session.graph.edges.length + " 条连线"));
+  for (const edge of session.graph.edges) {
+    const row = document.createElement("article");
+    row.className = "graph-edge";
+    const endpoints = document.createElement("div");
+    endpoints.className = "graph-endpoints";
+    endpoints.append(text("span", titles.get(edge.from) ?? edge.from),
+      text("small", edge.relation + " →"), text("span", titles.get(edge.to) ?? edge.to));
+    row.append(endpoints, text("small", edge.status === "confirmed" ? "已确认" : "待复核"));
+    for (const id of edge.evidence_ids) {
+      const item = evidence.get(id);
+      if (!item) continue;
+      const source = button("核对连线依据 · " + (item.article_no || id), () => inspect(item));
+      source.dataset.evidenceId = id;
+      row.append(source);
+    }
+    graph.append(row);
+  }
+  body.append(graph);
+}
 function askView() {
-  heading("法规问答", "首轮查证 · " + (modelMenu.value || "mock"));
+  heading("法规问答", "当前选择 · " + (modelMenu.value || "mock"));
   const form = document.createElement("form");
-  form.className = "save-note";
+  form.className = "save-note question-form";
   const input = document.createElement("input");
   input.type = "search";
   input.required = true;
@@ -158,13 +184,26 @@ function askView() {
   input.setAttribute("aria-label","法规问题");
   const submit = text("button", askPending ? "查证中…" : "提问");
   input.disabled = submit.disabled = askPending;
-  form.append(input, submit);
+  const option = document.createElement("label");
+  option.className = "followup-option";
+  const checkbox = document.createElement("input");
+  checkbox.type = "checkbox";
+  checkbox.checked = allowFollowup;
+  checkbox.disabled = askPending;
+  checkbox.onchange = () => { allowFollowup = checkbox.checked; };
+  option.append(checkbox, "证据不足时补查一次");
+  form.append(input, option, submit);
   form.onsubmit = event => { event.preventDefault(); sendQuestion(input.value); };
   body.append(form);
   if (askPending) return;
   if (askError) body.append(text("p", askError), button("重试", () => sendQuestion(lastQuestion)));
   if (liveSession) {
     const evidence = new Map(liveSession.evidence.map(e => [e.evidence_id,e]));
+    const modelLabel = liveSession.actual_model + (liveSession.source === "mock" ? "（模拟）" : "");
+    const info = text("p", "所选模型 " + liveSession.selected_model + " · 实际模型 " + modelLabel +
+      " · 补查 " + (liveSession.followup_count ?? 0) + " 次", "source-meta");
+    info.id = "session-summary";
+    body.append(info);
     for (const answer of liveSession.answers) {
       const part = document.createElement("article");
       part.className = "law-row";
@@ -173,17 +212,21 @@ function askView() {
         const item = evidence.get(id);
         if (!item) continue;
         const label = answer.status === "supported" ? "核对依据" : "查看候选原文";
-        part.append(button(label + " · " + (item.article_no || id), () =>
-          inspect(item,answer.status === "supported" ? answer.text : "")));
+        const source = button(label + " · " + (item.article_no || id), () =>
+          inspect(item,answer.status === "supported" ? answer.text : ""));
+        source.dataset.evidenceId = id;
+        part.append(source);
       }
       body.append(part);
     }
     const trace = document.createElement("details");
-    trace.append(text("summary","查证过程 · " + liveSession.actual_model));
+    trace.append(text("summary","查证过程"), text("p", "运行编号 " + liveSession.run_id +
+      " · 快照 " + liveSession.snapshot_id, "source-meta"));
     const events = document.createElement("ol");
     for (const event of liveSession.events) events.append(text("li",event.message));
     trace.append(events);
     body.append(trace);
+    showSessionGraph(liveSession, evidence);
   }
   const examples = document.createElement("details");
   examples.open = !liveSession && !askError;
@@ -267,14 +310,17 @@ function navigate(view, reveal=false) {
   field.setAttribute("aria-label",field.placeholder);field.value=asking?lastQuestion:"";
   if(view==="laws") catalogView();
   field.maxLength=asking ? 2048 : 200;
-  if(asking) askView();
+  if (asking) {
+    askView();
+    if (!modelsLoaded) loadModels();
+  }
   if(view==="proof") proofView();
   if(view==="topics") topicsView();
   if(reveal) byId("reading").scrollIntoView({block:"start"});
 }
 async function initReader() {
   const [bundle,cases]=await Promise.all([read("/catalog.json"),read("/questions.json")]);
-  catalog=sources(bundle);questions=cases;
+  catalog=sources(bundle);questions=cases;snapshot=bundle.snapshot_id;
   for(const tab of tabs) tab.onclick=()=>navigate(tab.dataset.view,true);
   byId("source-search").onsubmit=event=>{
     event.preventDefault();const q=field.value.trim();if(!q)return;
@@ -306,7 +352,6 @@ async function initLab() {
 }
 initLab().catch(err => byId("question").textContent = "模拟会话载入失败：" + err.message);
 
-const gatewayBase = "http://127.0.0.1:8766";
 const modelMenu = byId("gateway-model");
 const refresh = byId("refresh-models");
 const promptField = byId("gateway-question");
@@ -314,15 +359,16 @@ const send = byId("gateway-send");
 const gatewayStatus = byId("gateway-status");
 const reply = byId("gateway-reply");
 let sending = false;
+let modelsLoaded = false;
 const availability = {available: "可用", missing_key: "缺少密钥", unreachable: "服务未连接"};
 
 async function gatewayRequest(path, options, timeout) {
   let response;
   try {
-    response = await fetch(gatewayBase + path, {...options, signal: AbortSignal.timeout(timeout)});
+    response = await fetch("/api/gateway" + path, {...options, signal: AbortSignal.timeout(timeout)});
   } catch (error) {
     if (error.name === "TimeoutError") throw Error("请求超时，请检查网关运行状态。");
-    throw Error("无法连接本机网关，请启动 8766 端口的模型服务。");
+    throw Error("无法连接模型网关，请检查服务是否启动。");
   }
   const data = await response.json();
   if (!response.ok) throw Error(data.error?.message ?? ("网关返回 HTTP " + response.status));
@@ -341,7 +387,7 @@ async function loadModels() {
   updateSend();
   gatewayStatus.textContent = "正在读取网关模型…";
   try {
-    const {models} = await gatewayRequest("/v1/models", {}, 12000);
+    const {models} = await gatewayRequest("/models", {}, 13000);
     const placeholder = new Option("请选择可用模型", "");
     placeholder.disabled = true;
     modelMenu.replaceChildren(placeholder);
@@ -352,9 +398,11 @@ async function loadModels() {
     }
     const available = models.filter(model => model.status === "available");
     modelMenu.value = available.find(model => model.id === previous)?.id
-      ?? available.find(model => model.kind === "mock")?.id ?? "";
+      ?? available.find(model => model.kind === "mock")?.id ?? available[0]?.id ?? "";
     modelMenu.disabled = !available.length;
+    modelsLoaded = true;
     gatewayStatus.textContent = "网关已连接 · " + available.length + " / " + models.length + " 个模型可用";
+    if (current === "ask") byId("desk-meta").textContent = "当前选择 · " + (modelMenu.value || "mock");
   } catch (error) {
     modelMenu.replaceChildren(new Option("模型清单暂不可用", ""));
     gatewayStatus.textContent = error.message;
@@ -380,7 +428,7 @@ byId("gateway-form").onsubmit = async event => {
   updateSend();
   reply.textContent = "正在调用 " + selected + "…";
   try {
-    const result = await gatewayRequest("/v1/chat", {
+    const result = await gatewayRequest("/chat", {
       method: "POST",
       headers: {"Content-Type": "application/json"},
       body: JSON.stringify({model: selected, messages: [{role: "user", content: question}]})

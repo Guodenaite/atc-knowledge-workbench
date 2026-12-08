@@ -36,4 +36,12 @@ dialog{width:min(540px,94vw);max-height:88vh;background:var(--paper);color:var(-
 .volume{display:grid;text-align:left;gap:12px;padding:18px 12px 18px 18px;border-left:3px double var(--accent);background:#f1eee6}.volume strong{font:500 clamp(18px,2vw,25px) var(--serif)}.volume span{font-size:13px}
 .law-row{border-top:1px solid var(--rule);padding:14px 0;max-width:850px}.law-row p{margin:5px 0}.action,.save-note button{color:var(--accent);text-decoration:underline;text-underline-offset:4px;padding:7px 8px 7px 0}.question-list{display:grid;justify-items:start;margin-top:16px}.save-note{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:16px 0}
 .save-note input,.desk select{font:inherit;padding:6px 8px;background:var(--paper);color:var(--ink);border:1px solid var(--rule);max-width:100%}.desk .evidence{max-width:820px}.desk-head h2,.desk p{overflow-wrap:anywhere}
+.followup-option{display:flex;align-items:center;gap:6px;font-size:14px}
+.save-note .followup-option input{width:auto;accent-color:var(--accent)}
+.question-form input[type=search]{flex:1 1 20rem;max-width:42rem}
+.session-graph{max-width:850px;margin:14px 0;border-top:1px solid var(--rule);padding-top:10px}
+.graph-edge{margin:10px 0;padding:10px 12px;background:#f1eee6}
+.graph-edge>small{display:block;margin-top:6px}
+.graph-endpoints{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:14px}
+.graph-endpoints span{background:var(--paper);border:1px solid var(--rule);padding:3px 6px;overflow-wrap:anywhere}
 @media(max-width:620px){.work-tabs button{flex-direction:column;gap:5px}.volumes{grid-template-columns:1fr;gap:12px}.work-tabs{width:96%}.desk{padding-top:24px}.desk-head{gap:6px}.save-note input{min-width:0;width:100%}}
