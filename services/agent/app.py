@@ -1,6 +1,7 @@
 """Local HTTP entry point for the desktop session."""
 
 import os
+from time import perf_counter
 
 import httpx
 from fastapi import FastAPI, Request
@@ -8,10 +9,10 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
 from contracts import ChatRequest
-from upstream import ServiceError, Upstreams
+from upstream import MODEL_TEMPERATURE, SEARCH_TOP_K, ServiceError, Upstreams
 from workflow import workflow
 
-app = FastAPI(title="空管知识工作台 · 会话接口", version="0.3.0")
+app = FastAPI(title="空管知识工作台 · 会话接口", version="0.4.0")
 
 
 def error_response(
@@ -43,6 +44,7 @@ async def service_error(_: Request, error: ServiceError) -> JSONResponse:
 
 @app.post("/v1/agent/chat", summary="查证空管问题并按需补查一次")
 def chat(request: ChatRequest) -> dict:
+    started = perf_counter()
     with httpx.Client(trust_env=False) as client:
         upstreams = Upstreams(
             client,
@@ -50,4 +52,17 @@ def chat(request: ChatRequest) -> dict:
             os.getenv("ATC_MODELS_URL", "http://127.0.0.1:8766").rstrip("/"),
         )
         result = workflow.invoke({"request": request, "upstreams": upstreams})
-    return result["session"]
+    counts = upstreams.request_counts
+    return {
+        **result["session"],
+        "metrics": {
+            "elapsed_ms": round((perf_counter() - started) * 1000),
+            "kb_requests": counts["kb_requests"],
+            "lookup_requests": counts["lookup_requests"],
+            "search_requests": counts["search_requests"],
+            "gateway_requests": counts["gateway_requests"],
+            "model_calls": counts["model_calls"],
+            "retrieval_top_k": SEARCH_TOP_K,
+            "model_temperature": MODEL_TEMPERATURE,
+        },
+    }

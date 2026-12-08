@@ -35,6 +35,21 @@ Invoke-RestMethod -Uri http://127.0.0.1:8767/v1/agent/chat -Method Post -Content
 python -X utf8 -B examples/replay_followup.py --output-dir .\demo-sessions
 ```
 
+## 给 7 号的同题对照
+
+在本目录启动知识库、网关和 Agent 后运行以下命令。首轮直接作答、沿关联补查和补查后仍缺证据各取一题。每题只切换 `enable_followup`，请求保持同一快照与模型。默认使用 `mock` 验证首轮证据和补查流程。要核对真实作答，将 `--model` 改为网关中确实调用可用的模型 ID。
+
+```powershell
+$atcComparisonDir = Join-Path $env:TEMP 'atc-role5-compare-mock'
+python -X utf8 -B examples/compare_followup.py --model mock --output-dir $atcComparisonDir
+```
+
+脚本生成 `comparison.csv`、`comparison.json` 和六份原始请求及会话。增加 `--gateway-log <日志文件>` 可将每次会话的 `call_id` 对到实际模型版本与调用耗时。复跑时记录 `git rev-parse HEAD`、快照摘要和网关模型版本。三道题是联调样例，独立终测集由 7 号保管。
+
+- `kb_requests` 统计向知识库发出的 HTTP 请求，包含读取快照、条款检索、关系查询和原文回查。
+- `model_calls` 统计网关生成请求。模型菜单读取单列在 `gateway_requests` 总数中。
+- `elapsed_ms` 是 Agent 处理单次会话的耗时，`client_elapsed_ms` 是脚本测得的往返耗时。单次复跑的时间仅用于定位开销。
+
 ## 与 4、6 号核对的字段
 
 | 部分 | 建议约定 |
@@ -44,6 +59,7 @@ python -X utf8 -B examples/replay_followup.py --output-dir .\demo-sessions
 | 子问 | `answers` 中的每项包含 `subquestion`、`status`、`text`、`evidence_ids`。状态继续使用 `supported`、`needs_input`、`insufficient`。 |
 | 事件和引用 | `events` 按 `seq` 排列。回答、查证事件、图谱连线的 `evidence_ids` 均回指会话的 `evidence`。 |
 | 补查计数 | `followup_count` 为本次会话实际补查的轮数，当前取值为 0 或 1。 |
+| 评测字段 | 实时响应包含 `metrics`。模型调用事件附 `call_id` 和 `latency_ms`，旧版静态回放样例可以省略这些评测字段。 |
 | 快照 | 整次会话使用同一个 `snapshot_id`。另外保留 `content_sha256`，供固定快照与后续复跑使用。 |
 | 图谱 | `graph.nodes` 提供法规版本和条款节点，`graph.edges` 提供包含关系或知识库记录的关联。关联保留知识库审核状态，连线绑定同次回查的原文。 |
 

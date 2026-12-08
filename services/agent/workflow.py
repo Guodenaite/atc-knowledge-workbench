@@ -179,6 +179,7 @@ def read_drafts(reply: ModelReply, expected: set[int]) -> dict[int, DraftAnswer]
 def log_model(events: list[dict], reply: ModelReply, *, revised: bool = False) -> None:
     stage = "补查后" if revised else "首轮"
     event(events, "model_call", f"{stage}调用 {reply.actual_model}，编号 {reply.call_id}，耗时 {reply.latency_ms} ms。", [])
+    events[-1].update(call_id=reply.call_id, latency_ms=reply.latency_ms)
 
 
 def call_model(state: State) -> dict:

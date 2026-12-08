@@ -1,6 +1,7 @@
 """Read the knowledge base and model gateway through their public endpoints."""
 
-from dataclasses import dataclass
+from collections import Counter
+from dataclasses import dataclass, field
 from typing import TypeVar
 from urllib.parse import urlencode
 
@@ -23,6 +24,8 @@ from contracts import (
 
 T = TypeVar("T", bound=BaseModel)
 SERVICE_NAMES = {"kb": "知识库", "gateway": "模型网关"}
+SEARCH_TOP_K = 3
+MODEL_TEMPERATURE = 0.0
 
 
 class ServiceError(Exception):
@@ -37,6 +40,7 @@ class Upstreams:
     client: httpx.Client
     kb_url: str
     models_url: str
+    request_counts: Counter[str] = field(default_factory=Counter, init=False, repr=False, compare=False)
 
     def request(
         self, service: str, method: str, path: str, schema: type[T],
@@ -46,6 +50,12 @@ class Upstreams:
         label = SERVICE_NAMES[service]
         headers = {"X-KB-Snapshot-SHA256": snapshot.content_sha256} if snapshot else {}
         timeout = httpx.Timeout(10 if service == "kb" else 190, connect=3)
+        counts = self.request_counts
+        counts[f"{service}_requests"] += 1
+        if method == "POST" and service == "kb" and path.endswith(("/lookup", "/search")):
+            counts[path.rsplit("/", 1)[-1] + "_requests"] += 1
+        if service == "gateway" and method == "POST" and path == "/v1/chat":
+            counts["model_calls"] += 1
         try:
             response = self.client.request(
                 method, base + path, json=body, headers=headers, timeout=timeout,
@@ -87,7 +97,7 @@ class Upstreams:
 
     def search(self, snapshot: Snapshot, query: str, *, version_id: str | None = None) -> SearchResult:
         path = self.snapshot_path(snapshot.snapshot_id)
-        body = {"query": query, "top_k": 3}
+        body = {"query": query, "top_k": SEARCH_TOP_K}
         filters = {"version_id": version_id} if version_id else {}
         try:
             return self.request(
@@ -165,5 +175,5 @@ class Upstreams:
     def chat(self, selected_model: str, messages: list[dict[str, str]]) -> ModelReply:
         return self.request(
             "gateway", "POST", "/v1/chat", ModelReply,
-            body={"model": selected_model, "messages": messages, "temperature": 0.0},
+            body={"model": selected_model, "messages": messages, "temperature": MODEL_TEMPERATURE},
         )
