@@ -2,12 +2,13 @@
 
 from collections import defaultdict
 from contextlib import ExitStack, closing, contextmanager
+from functools import cache, lru_cache
 from hashlib import sha256
 import json
 from pathlib import Path
 import sqlite3
-from threading import local
-from typing import Iterator
+from threading import Lock, local
+from typing import Iterator, NamedTuple
 
 from .bundle import validate_source
 from .contracts import (
@@ -20,6 +21,7 @@ from .ranking import SearchCandidate
 
 APPLICATION_ID = 0x4154434B
 STORAGE_VERSION = 1
+ARTICLE_INDEX_CACHE_SIZE = 8
 SCHEMA = """
 CREATE TABLE snapshots (
     snapshot_id TEXT PRIMARY KEY NOT NULL,
@@ -255,10 +257,18 @@ def require_clause(db: sqlite3.Connection, snapshot_id: str, clause_id: str) -> 
         raise KBError("clause_not_found", f"找不到条款 {clause_id}")
 
 
+class ArticleReference(NamedTuple):
+    evidence_id: str
+    document_id: str
+    version_id: str
+
+
 class SQLiteCatalog:
     def __init__(self, path: str | Path):
         self.path = Path(path).resolve()
         self._reads = local()
+        self._article_index = lru_cache(maxsize=ARTICLE_INDEX_CACHE_SIZE)(self._load_article_index)
+        self._article_index_lock = Lock()
 
     def import_source(self, raw: bytes | str) -> Snapshot:
         bundle = validate_source(raw)
@@ -353,13 +363,48 @@ class SQLiteCatalog:
     def evidence_many(self, snapshot_id: str, evidence_ids: tuple[str, ...]) -> dict[str, Evidence]:
         if not evidence_ids:
             return {}
-        placeholders = ", ".join("?" for _ in evidence_ids)
+        found: dict[str, Evidence] = {}
+        with self._reader() as db:
+            ids_per_query = max(1, db.getlimit(sqlite3.SQLITE_LIMIT_VARIABLE_NUMBER) - 1)
+            for start in range(0, len(evidence_ids), ids_per_query):
+                identifiers = evidence_ids[start:start + ids_per_query]
+                placeholders = ", ".join("?" for _ in identifiers)
+                rows = db.execute(
+                    EVIDENCE_SELECT + f" WHERE e.snapshot_id = ? AND e.evidence_id IN ({placeholders})",
+                    (snapshot_id, *identifiers),
+                )
+                found.update((row["evidence_id"], pack_evidence(row)) for row in rows)
+        return found
+
+    def _load_article_index(self, snapshot: Snapshot) -> dict[str, tuple[ArticleReference, ...]]:
+        references: dict[str, list[ArticleReference]] = defaultdict(list)
+        normalize_label = cache(normalize_article)
         with self._reader() as db:
             rows = db.execute(
-                EVIDENCE_SELECT + f" WHERE e.snapshot_id = ? AND e.evidence_id IN ({placeholders})",
-                (snapshot_id, *evidence_ids),
+                """SELECT c.article_no, e.evidence_id, v.document_id, c.version_id
+                FROM evidence AS e
+                JOIN clauses AS c ON (c.snapshot_id, c.clause_id) = (e.snapshot_id, e.clause_id)
+                JOIN versions AS v ON (v.snapshot_id, v.version_id) = (c.snapshot_id, c.version_id)
+                WHERE e.snapshot_id = ?""",
+                (snapshot.snapshot_id,),
             )
-            return {row["evidence_id"]: pack_evidence(row) for row in rows}
+            for row in rows:
+                references[normalize_label(row["article_no"])].append(ArticleReference(
+                    row["evidence_id"], row["document_id"], row["version_id"],
+                ))
+        return {article: tuple(entries) for article, entries in references.items()}
+
+    def article_candidates(
+        self, snapshot: Snapshot, article_no: str, *, document_id: str | None, version_id: str | None,
+    ) -> tuple[Evidence, ...]:
+        with self._article_index_lock:
+            # The snapshot model includes the content digest used to scope the index.
+            entries = self._article_index(snapshot).get(article_no, ())
+        identifiers = tuple(
+            entry.evidence_id for entry in entries
+            if document_id in (None, entry.document_id) and version_id in (None, entry.version_id)
+        )
+        return tuple(self.evidence_many(snapshot.snapshot_id, identifiers).values())
 
     def candidates(self, snapshot_id: str, filters: SearchFilters) -> tuple[Evidence, ...]:
         if filters.related_to_clause_id is not None:

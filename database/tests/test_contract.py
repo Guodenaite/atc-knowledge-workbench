@@ -129,6 +129,57 @@ class ContractTest(unittest.TestCase):
             missing = self.kb.lookup(self.id, request).data
             self.assertEqual((missing.status, missing.choices, missing.hits), ("no_match", (), ()))
 
+    def test_article_index_is_reused_for_distinct_requests(self):
+        with patch.object(store, "normalize_article", wraps=store.normalize_article) as normalize:
+            ambiguous = self.kb.lookup(self.id, LookupRequest(query="第2条", top_k=1)).data
+            self.assertEqual(ambiguous.status, "needs_input")
+            self.assertEqual([choice.version_id for choice in ambiguous.choices], ["sim-law-v1", "sim-law-v2"])
+            self.assertGreater(normalize.call_count, 0)
+            normalize.reset_mock()
+
+            request = LookupRequest(query="《民航法》第二条", version_id="sim-law-v2", top_k=1)
+            hit, = self.kb.lookup(self.id, request).data.hits
+            self.assertEqual(hit.evidence.evidence_id, "law-v2-a2")
+            self.assertEqual(self.kb.lookup(self.id, LookupRequest(query="民航法第999条")).data.status, "no_match")
+            normalize.assert_not_called()
+
+    def test_query_cache_checks_digest_and_separates_snapshots_and_requests(self):
+        search = SearchRequest(mode="structured", query="施行", top_k=1)
+        lookup = LookupRequest(query="民航法 施行", top_k=1)
+        first_search = self.kb.search(self.id, search)
+        first_lookup = self.kb.lookup(self.id, lookup)
+        with patch.object(self.catalog, "search_candidates", side_effect=AssertionError("cached query rescanned")):
+            self.assertEqual(self.kb.search(self.id, search, expected_sha256=self.snapshot.content_sha256), first_search)
+            self.assertEqual(self.kb.lookup(self.id, lookup, expected_sha256=self.snapshot.content_sha256), first_lookup)
+            self.assert_error("snapshot_mismatch", self.kb.lookup, self.id, lookup, expected_sha256="0" * 64)
+
+        self.assertEqual(len(self.kb.search(self.id, search.model_copy(update={"top_k": 2})).data.hits), 2)
+        restricted = lookup.model_copy(update={"version_id": "sim-law-v2"})
+        self.assertEqual(self.kb.lookup(self.id, restricted).data.hits[0].evidence.evidence_id, "law-v2-a2")
+        article = LookupRequest(query="民航法第2条", version_id="sim-law-v1")
+        self.assertEqual(self.kb.lookup(self.id, article).data.hits[0].evidence.evidence_id, "law-v1-a2")
+
+        bundle = json.loads(FIXTURE)
+        evidence = next(row for row in bundle["evidence"] if row["evidence_id"] == "law-v1-a2")
+        evidence["original_text"] += "校对后的附注。"
+        clause = next(row for row in bundle["clauses"] if row["clause_id"] == evidence["clause_id"])
+        clause["article_no"] = "第３条"
+        replacement = SQLiteCatalog(self.catalog.path.with_name("replacement.sqlite3"))
+        revised = replacement.import_source(json.dumps(bundle))
+        self.assertEqual(revised.snapshot_id, self.id)
+        self.assertNotEqual(revised.content_sha256, self.snapshot.content_sha256)
+        self.catalog.path = replacement.path
+
+        for run, request, first in ((self.kb.search, search, first_search), (self.kb.lookup, lookup, first_lookup)):
+            old = first.data.hits[0].evidence
+            new = run(self.id, request).data.hits[0].evidence
+            self.assertEqual(old.evidence_id, new.evidence_id)
+            self.assertEqual(new.original_text, evidence["original_text"])
+            self.assertNotEqual(old.original_text, new.original_text)
+        self.assertEqual(self.kb.lookup(self.id, article).data.status, "no_match")
+        revised_article = article.model_copy(update={"query": "民航法第三条"})
+        self.assertEqual(self.kb.lookup(self.id, revised_article).data.hits[0].evidence.evidence_id, "law-v1-a2")
+
     def test_parallel_lookups_use_a_read_connection_per_request(self):
         def lookup(version):
             request = LookupRequest(query="民航法第2条", version_id=version)
