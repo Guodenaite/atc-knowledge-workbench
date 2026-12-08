@@ -1,0 +1,1249 @@
+{
+  "schema_version": "1.0",
+  "snapshot_id": "atc-role1-full-20261208-v2",
+  "dataset_kind": "sample",
+  "documents": [
+    {
+      "document_id": "MHL",
+      "title": "《中华人民共和国民用航空法》（2025年修订）",
+      "aliases": [
+        "中华人民共和国民用航空法",
+        "民用航空法",
+        "民航法"
+      ]
+    },
+    {
+      "document_id": "KGZ",
+      "title": "《民用航空空中交通管理规则》（2017年公布，2022年修正）",
+      "aliases": [
+        "民用航空空中交通管理规则",
+        "空管规则"
+      ]
+    }
+  ],
+  "versions": [
+    {
+      "version_id": "MHL-2025",
+      "document_id": "MHL",
+      "version_label": "2025年12月27日第十四届全国人大常委会第十九次会议修订",
+      "issuer": "全国人大常委会",
+      "published_on": "2025-12-27",
+      "effective_on": "2026-07-01",
+      "checked_on": null,
+      "source_url": "https://www.caac.gov.cn/XXGK/XXGK/FLFG/202512/t20251227_229597.html"
+    },
+    {
+      "version_id": "KGZ-2022",
+      "document_id": "KGZ",
+      "version_label": "交通运输部令2022年第36号（修正）",
+      "issuer": "交通运输部",
+      "published_on": "2022-11-03",
+      "effective_on": "2023-01-01",
+      "checked_on": null,
+      "source_url": "https://xxgk.mot.gov.cn/2020/gz/202303/t20230329_3783866.html"
+    }
+  ],
+  "clauses": [
+    {
+      "clause_id": "MHL-2025-011",
+      "version_id": "MHL-2025",
+      "article_no": "第十一条",
+      "applies_to": "所有航空器",
+      "conditions": "界定民用 / 非民用属性",
+      "exceptions": "执行军事、海关、警务、消防救援飞行任务的航空器不适用"
+    },
+    {
+      "clause_id": "MHL-2025-031",
+      "version_id": "MHL-2025",
+      "article_no": "第三十一条",
+      "applies_to": "具有中国国籍的民用航空器",
+      "conditions": "实施飞行活动",
+      "exceptions": "生产试飞等目的取得特许飞行证书的，可在许可范围内飞行"
+    },
+    {
+      "clause_id": "MHL-2025-036",
+      "version_id": "MHL-2025",
+      "article_no": "第三十六条",
+      "applies_to": "所有民用航空从业人员",
+      "conditions": "从事民用航空活动",
+      "exceptions": "无明确规定"
+    },
+    {
+      "clause_id": "MHL-2025-037",
+      "version_id": "MHL-2025",
+      "article_no": "第三十七条",
+      "applies_to": "民用航空航空人员",
+      "conditions": "履行相应工作职责",
+      "exceptions": null
+    },
+    {
+      "clause_id": "MHL-2025-052",
+      "version_id": "MHL-2025",
+      "article_no": "第五十二条",
+      "applies_to": "民用机场运营与管理主体",
+      "conditions": "界定机场属性与分类",
+      "exceptions": null
+    },
+    {
+      "clause_id": "MHL-2025-073",
+      "version_id": "MHL-2025",
+      "article_no": "第七十三条",
+      "applies_to": "国家空中交通管理机构、所有空域使用主体",
+      "conditions": "无",
+      "exceptions": "无明确规定"
+    },
+    {
+      "clause_id": "MHL-2025-076",
+      "version_id": "MHL-2025",
+      "article_no": "第七十六条",
+      "applies_to": "民用航空器运营人、机组，空中交通管制单位",
+      "conditions": "航空器在管制空域内开展飞行活动",
+      "exceptions": "无明确规定"
+    },
+    {
+      "clause_id": "MHL-2025-079",
+      "version_id": "MHL-2025",
+      "article_no": "第七十九条",
+      "applies_to": "民用航空器机组、空中交通管制单位",
+      "conditions": "民用航空器在管制空域内飞行",
+      "exceptions": "无明确规定"
+    },
+    {
+      "clause_id": "MHL-2025-080",
+      "version_id": "MHL-2025",
+      "article_no": "第八十条",
+      "applies_to": "境内飞行的所有民用航空器",
+      "conditions": "在我国境内实施飞行活动",
+      "exceptions": "无明确规定"
+    },
+    {
+      "clause_id": "MHL-2025-082",
+      "version_id": "MHL-2025",
+      "article_no": "第八十二条",
+      "applies_to": "民用航空器机组",
+      "conditions": "飞入空中禁区、空中限制区",
+      "exceptions": "经特别批准可飞入空中禁区；遵守限制条件可飞入空中限制区"
+    },
+    {
+      "clause_id": "MHL-2025-083",
+      "version_id": "MHL-2025",
+      "article_no": "第八十三条",
+      "applies_to": "所有民用航空器",
+      "conditions": "无",
+      "exceptions": "本条所列三项法定情形"
+    },
+    {
+      "clause_id": "MHL-2025-084",
+      "version_id": "MHL-2025",
+      "article_no": "第八十四条",
+      "applies_to": "民用航空器机组",
+      "conditions": "飞行过程中",
+      "exceptions": "本条所列两项法定情形"
+    },
+    {
+      "clause_id": "MHL-2025-085",
+      "version_id": "MHL-2025",
+      "article_no": "第八十五条",
+      "applies_to": "民用航空器运营人、机组",
+      "conditions": "跨越我国领空边界",
+      "exceptions": "无明确规定"
+    },
+    {
+      "clause_id": "MHL-2025-086",
+      "version_id": "MHL-2025",
+      "article_no": "第八十六条",
+      "applies_to": "空中交通管制单位、飞行中的民用航空器",
+      "conditions": "航空器在我国管制空域内飞行",
+      "exceptions": "无明确规定"
+    },
+    {
+      "clause_id": "MHL-2025-088",
+      "version_id": "MHL-2025",
+      "article_no": "第八十八条",
+      "applies_to": "空中交通管制员、管制单位",
+      "conditions": "执行空中交通管制值勤任务",
+      "exceptions": "无明确规定"
+    },
+    {
+      "clause_id": "MHL-2025-098",
+      "version_id": "MHL-2025",
+      "article_no": "第九十八条",
+      "applies_to": "公共航空运输企业",
+      "conditions": "从事经营性客货邮运输活动",
+      "exceptions": null
+    },
+    {
+      "clause_id": "MHL-2025-157",
+      "version_id": "MHL-2025",
+      "article_no": "第一百五十七条",
+      "applies_to": "通用航空活动主体",
+      "conditions": "从事公共航空运输之外的民用航空活动",
+      "exceptions": "无明确规定"
+    },
+    {
+      "clause_id": "MHL-2025-163",
+      "version_id": "MHL-2025",
+      "article_no": "第一百六十三条",
+      "applies_to": "民航主管部门、公安部门及相关单位",
+      "conditions": "实施民用航空安全保卫管理",
+      "exceptions": "无明确规定"
+    },
+    {
+      "clause_id": "MHL-2025-173",
+      "version_id": "MHL-2025",
+      "article_no": "第一百七十三条",
+      "applies_to": "空管单位、航企、机场等相关单位",
+      "conditions": "民用航空安全运营管理",
+      "exceptions": "无明确规定"
+    },
+    {
+      "clause_id": "MHL-2025-262",
+      "version_id": "MHL-2025",
+      "article_no": "第二百六十二条",
+      "applies_to": "所有中华人民共和国境内的民用航空相关活动",
+      "conditions": "无",
+      "exceptions": "无明确规定"
+    },
+    {
+      "clause_id": "KGZ-2022-004",
+      "version_id": "KGZ-2022",
+      "article_no": "第四条",
+      "applies_to": "各级民用航空管理机构、所有从事民用航空活动的单位与个人",
+      "conditions": "无",
+      "exceptions": "无明确规定"
+    },
+    {
+      "clause_id": "KGZ-2022-005",
+      "version_id": "KGZ-2022",
+      "article_no": "第五条",
+      "applies_to": "空中交通管制单位、接受服务的航空器运营人及机组",
+      "conditions": "航空器处于民用航空管制服务范围内",
+      "exceptions": "无明确规定"
+    },
+    {
+      "clause_id": "KGZ-2022-006",
+      "version_id": "KGZ-2022",
+      "article_no": "第六条",
+      "applies_to": "空中交通管制单位、对应管制空域内的航空器",
+      "conditions": "航空器处于对应管制空域 / 飞行阶段",
+      "exceptions": "无明确规定"
+    },
+    {
+      "clause_id": "KGZ-2022-014",
+      "version_id": "KGZ-2022",
+      "article_no": "第十四条",
+      "applies_to": "空中交通管制单位",
+      "conditions": "对应空域内的民用航空器飞行活动",
+      "exceptions": "无明确规定"
+    },
+    {
+      "clause_id": "KGZ-2022-020",
+      "version_id": "KGZ-2022",
+      "article_no": "第二十条",
+      "applies_to": "各类空中交通管制单位",
+      "conditions": "履行对应管制服务职责",
+      "exceptions": "无明确规定"
+    },
+    {
+      "clause_id": "KGZ-2022-071",
+      "version_id": "KGZ-2022",
+      "article_no": "第七十一条",
+      "applies_to": "空中交通管制从业人员",
+      "conditions": "从事空中交通管制工作",
+      "exceptions": "无明确规定"
+    },
+    {
+      "clause_id": "KGZ-2022-079",
+      "version_id": "KGZ-2022",
+      "article_no": "第七十九条",
+      "applies_to": "空域划设主管部门、空中交通管制单位",
+      "conditions": "无",
+      "exceptions": "无明确规定"
+    },
+    {
+      "clause_id": "KGZ-2022-084",
+      "version_id": "KGZ-2022",
+      "article_no": "第八十四条",
+      "applies_to": "空中交通管制单位、空域管理部门",
+      "conditions": "划设管制空域",
+      "exceptions": "无明确规定"
+    },
+    {
+      "clause_id": "KGZ-2022-109",
+      "version_id": "KGZ-2022",
+      "article_no": "第一百零九条",
+      "applies_to": "空中交通管制单位、管制员",
+      "conditions": "为管制空域内的航空器配备间隔",
+      "exceptions": "无明确规定"
+    },
+    {
+      "clause_id": "KGZ-2022-127",
+      "version_id": "KGZ-2022",
+      "article_no": "第一百二十七条",
+      "applies_to": "空中交通管制单位、管制员",
+      "conditions": "安排管制执勤任务",
+      "exceptions": "人力不可抗拒因素或应急情况可临时超出，事后应及时补休"
+    },
+    {
+      "clause_id": "KGZ-2022-128",
+      "version_id": "KGZ-2022",
+      "article_no": "第一百二十八条",
+      "applies_to": "空中交通管制员、管制单位",
+      "conditions": "拟参加管制岗位执勤",
+      "exceptions": "无明确规定"
+    },
+    {
+      "clause_id": "KGZ-2022-130",
+      "version_id": "KGZ-2022",
+      "article_no": "第一百三十条",
+      "applies_to": "航空器驾驶员、运营人及其代理人",
+      "conditions": "实施飞行活动前",
+      "exceptions": "无明确规定"
+    },
+    {
+      "clause_id": "KGZ-2022-133",
+      "version_id": "KGZ-2022",
+      "article_no": "第一百三十三条",
+      "applies_to": "塔台、进近、区域管制单位及管制员",
+      "conditions": "实施管制服务过程中",
+      "exceptions": "无明确规定"
+    },
+    {
+      "clause_id": "KGZ-2022-135",
+      "version_id": "KGZ-2022",
+      "article_no": "第一百三十五条",
+      "applies_to": "空中交通管制单位",
+      "conditions": "向航空器、相关单位通报气象信息",
+      "exceptions": "无明确规定"
+    },
+    {
+      "clause_id": "KGZ-2022-141",
+      "version_id": "KGZ-2022",
+      "article_no": "第一百四十一条",
+      "applies_to": "民用航空器机组、管制单位",
+      "conditions": "机场区域内飞行",
+      "exceptions": "无明确规定"
+    },
+    {
+      "clause_id": "KGZ-2022-247",
+      "version_id": "KGZ-2022",
+      "article_no": "第二百四十七条",
+      "applies_to": "管制单位、民用航空器",
+      "conditions": "配备尾流间隔时",
+      "exceptions": "无明确规定"
+    },
+    {
+      "clause_id": "KGZ-2022-284",
+      "version_id": "KGZ-2022",
+      "article_no": "第二百八十四条",
+      "applies_to": "塔台管制单位、航空器机组",
+      "conditions": "选择起降跑道时",
+      "exceptions": "无明确规定"
+    },
+    {
+      "clause_id": "KGZ-2022-319",
+      "version_id": "KGZ-2022",
+      "article_no": "第三百一十九条",
+      "applies_to": "塔台管制单位、管制员",
+      "conditions": "发布着陆许可时",
+      "exceptions": "无明确规定"
+    },
+    {
+      "clause_id": "KGZ-2022-389",
+      "version_id": "KGZ-2022",
+      "article_no": "第三百八十九条",
+      "applies_to": "航空器机组、空中交通管制单位",
+      "conditions": "出现对应特殊情况",
+      "exceptions": "无明确规定"
+    },
+    {
+      "clause_id": "KGZ-2022-519",
+      "version_id": "KGZ-2022",
+      "article_no": "第五百一十九条",
+      "applies_to": "空中交通管制单位",
+      "conditions": "处置航空器紧急情况",
+      "exceptions": null
+    },
+    {
+      "clause_id": "MHL-2025-034",
+      "version_id": "MHL-2025",
+      "article_no": "第三十四条",
+      "applies_to": null,
+      "conditions": null,
+      "exceptions": null
+    },
+    {
+      "clause_id": "KGZ-2022-225",
+      "version_id": "KGZ-2022",
+      "article_no": "第二百二十五条",
+      "applies_to": null,
+      "conditions": null,
+      "exceptions": null
+    },
+    {
+      "clause_id": "KGZ-2022-240",
+      "version_id": "KGZ-2022",
+      "article_no": "第二百四十条",
+      "applies_to": null,
+      "conditions": null,
+      "exceptions": null
+    },
+    {
+      "clause_id": "KGZ-2022-092",
+      "version_id": "KGZ-2022",
+      "article_no": "第九十二条",
+      "applies_to": null,
+      "conditions": null,
+      "exceptions": null
+    },
+    {
+      "clause_id": "MHL-2025-202",
+      "version_id": "MHL-2025",
+      "article_no": "第二百零二条",
+      "applies_to": null,
+      "conditions": null,
+      "exceptions": null
+    },
+    {
+      "clause_id": "KGZ-2022-031",
+      "version_id": "KGZ-2022",
+      "article_no": "第三十一条",
+      "applies_to": null,
+      "conditions": null,
+      "exceptions": null
+    },
+    {
+      "clause_id": "MHL-2025-096",
+      "version_id": "MHL-2025",
+      "article_no": "第九十六条",
+      "applies_to": null,
+      "conditions": null,
+      "exceptions": null
+    },
+    {
+      "clause_id": "KGZ-2022-142",
+      "version_id": "KGZ-2022",
+      "article_no": "第一百四十二条",
+      "applies_to": null,
+      "conditions": null,
+      "exceptions": null
+    },
+    {
+      "clause_id": "KGZ-2022-248",
+      "version_id": "KGZ-2022",
+      "article_no": "第二百四十八条",
+      "applies_to": null,
+      "conditions": null,
+      "exceptions": null
+    }
+  ],
+  "evidence": [
+    {
+      "evidence_id": "MHL-2025-011-001",
+      "clause_id": "MHL-2025-011",
+      "original_text": "本法所称民用航空器，是指除用于执行军事、海关、警务、消防救援飞行任务外的航空器。",
+      "locator": {
+        "page": null,
+        "paragraph": "第二章 民用航空器 第一节 民用航空器国籍 第十一条"
+      }
+    },
+    {
+      "evidence_id": "MHL-2025-031-001",
+      "clause_id": "MHL-2025-031",
+      "original_text": "具有中华人民共和国国籍的民用航空器，应当按照国务院民用航空主管部门的规定申请取得适航证书，方可飞行。尚未取得适航证书，为生产试飞等目的需要进行飞行的，按照国务院民用航空主管部门的规定申请取得特许飞行证书后，可以在许可范围内从事飞行活动。\n租用具有外国国籍的民用航空器从事国务院民用航空主管部门规定的飞行活动，应当按照国务院民用航空主管部门的规定申请对原国籍登记国颁发的适航证书审查认可或者申请取得适航证书，方可飞行。\n出口民用航空器，可以向国务院民用航空主管部门申请取得出口适航证书。",
+      "locator": {
+        "page": null,
+        "paragraph": "第二章 民用航空器 第三节 民用航空器适航管理 第三十一条"
+      }
+    },
+    {
+      "evidence_id": "MHL-2025-036-001",
+      "clause_id": "MHL-2025-036",
+      "original_text": "本法所称航空人员，是指下列从事民用航空活动的空勤人员和地面人员：\n（一）空勤人员，包括驾驶员、飞行机械员、乘务员、航空安全员；\n（二）地面人员，包括民用航空器维修人员、空中交通管制员、飞行签派员、航空电信人员、航空情报员、航空气象人员。",
+      "locator": {
+        "page": null,
+        "paragraph": "第三章 航空人员 第一节 一般规定 第三十六条"
+      }
+    },
+    {
+      "evidence_id": "MHL-2025-037-001",
+      "clause_id": "MHL-2025-037",
+      "original_text": "乘务员应当接受专门训练，取得公共航空运输企业颁发的训练合格证书，其他航空人员应当接受专门训练，经考核合格，取得国务院民用航空主管部门颁发的执照，方可履行相应的工作职责。\n空勤人员和空中交通管制员在取得执照或者训练合格证书前，还应当接受符合国务院民用航空主管部门要求的体格检查单位的检查，并取得国务院民用航空主管部门颁发的体格检查合格证书。",
+      "locator": {
+        "page": null,
+        "paragraph": "第三章 航空人员 第一节 一般规定 第三十七条"
+      }
+    },
+    {
+      "evidence_id": "MHL-2025-052-001",
+      "clause_id": "MHL-2025-052",
+      "original_text": "本法所称民用机场，是指供民用航空器起飞、降落、滑行、停放以及进行其他活动使用的划定区域，包括附属的建筑物、装置和设施。\n民用机场分为公共航空运输机场（以下简称运输机场）和通用航空机场（以下简称通用机场）。\n军民合用机场由国务院、中央军事委员会另行制定管理办法。\n临时起降场地的使用和管理，按照国家有关规定执行。",
+      "locator": {
+        "page": null,
+        "paragraph": "第四章 民用机场 第一节 一般规定 第五十二条"
+      }
+    },
+    {
+      "evidence_id": "MHL-2025-073-001",
+      "clause_id": "MHL-2025-073",
+      "original_text": "国家对空域实行统一管理。国家空中交通管理机构依照法律、行政法规和国家有关规定管理全国空域资源。",
+      "locator": {
+        "page": null,
+        "paragraph": "第五章 空中航行 第一节 空域管理 第七十三条"
+      }
+    },
+    {
+      "evidence_id": "MHL-2025-076-001",
+      "clause_id": "MHL-2025-076",
+      "original_text": "在一个划定的管制空域内，由一个空中交通管制单位负责该空域内的航空器的空中交通管制。",
+      "locator": {
+        "page": null,
+        "paragraph": "第五章 空中航行 第二节 飞行管理 第七十六条"
+      }
+    },
+    {
+      "evidence_id": "MHL-2025-079-001",
+      "clause_id": "MHL-2025-079",
+      "original_text": "民用航空器应当按照空中交通管制单位指定的航路和飞行高度飞行，因故确需偏离指定的航路或者改变飞行高度飞行的，应当取得空中交通管制单位的许可。\n民用航空器应当遵守国务院民用航空主管部门规定的机场飞行程序和运行标准。",
+      "locator": {
+        "page": null,
+        "paragraph": "第五章 空中航行 第二节 飞行管理 第七十九条"
+      }
+    },
+    {
+      "evidence_id": "MHL-2025-080-001",
+      "clause_id": "MHL-2025-080",
+      "original_text": "在中华人民共和国境内飞行的民用航空器，必须遵守统一的飞行规则。\n进行目视飞行的民用航空器，应当遵守目视飞行规则，并与其他航空器、地面障碍物体保持安全距离。\n进行仪表飞行的民用航空器，应当遵守仪表飞行规则。\n飞行规则由国务院、中央军事委员会制定。",
+      "locator": {
+        "page": null,
+        "paragraph": "第五章 空中航行 第二节 飞行管理 第八十条"
+      }
+    },
+    {
+      "evidence_id": "MHL-2025-082-001",
+      "clause_id": "MHL-2025-082",
+      "original_text": "民用航空器除按照国家有关规定经特别批准外，不得飞入空中禁区；除遵守规定的限制条件外，不得飞入空中限制区。\n前款规定的空中禁区和空中限制区，按照国家有关规定划定。",
+      "locator": {
+        "page": null,
+        "paragraph": "第五章 空中航行 第二节 飞行管理 第八十二条"
+      }
+    },
+    {
+      "evidence_id": "MHL-2025-083-001",
+      "clause_id": "MHL-2025-083",
+      "original_text": "民用航空器不得飞越城市上空；但是，有下列情形之一的除外：\n（一）起飞、降落或者指定的航路所必需；\n（二）飞行高度足以使该航空器在发生紧急情况时离开城市上空，而不致危及地面上的人员、财产安全；\n（三）按照国家规定的程序获得批准。",
+      "locator": {
+        "page": null,
+        "paragraph": "第五章 空中航行 第二节 飞行管理 第八十三条"
+      }
+    },
+    {
+      "evidence_id": "MHL-2025-084-001",
+      "clause_id": "MHL-2025-084",
+      "original_text": "飞行中，民用航空器不得投掷物品；但是，有下列情形之一的除外：\n（一）飞行安全所必需；\n（二）执行救助任务或者符合社会公共利益的其他飞行任务所必需。",
+      "locator": {
+        "page": null,
+        "paragraph": "第五章 空中航行 第二节 飞行管理 第八十四条"
+      }
+    },
+    {
+      "evidence_id": "MHL-2025-085-001",
+      "clause_id": "MHL-2025-085",
+      "original_text": "民用航空器未经批准不得飞入或者飞出中华人民共和国领空。\n对未经批准正在飞入或者飞出中华人民共和国领空的民用航空器，有关部门有权根据具体情况采取必要措施，予以制止。",
+      "locator": {
+        "page": null,
+        "paragraph": "第五章 空中航行 第二节 飞行管理 第八十五条"
+      }
+    },
+    {
+      "evidence_id": "MHL-2025-086-001",
+      "clause_id": "MHL-2025-086",
+      "original_text": "空中交通管制单位应当按照分工为飞行中的航空器提供空中交通服务，包括空中交通管制服务、飞行情报服务和告警服务。\n提供空中交通管制服务，旨在防止民用航空器同其他航空器或者障碍物体相撞，维持空中交通秩序，提高通行效率。\n提供飞行情报服务，旨在提供有助于安全和有效地实施飞行的情报和建议。\n提供告警服务，旨在当民用航空器需要搜寻援救时，通知有关部门，并根据要求协助进行搜寻援救。",
+      "locator": {
+        "page": null,
+        "paragraph": "第五章 空中航行 第三节 飞行保障 第八十六条"
+      }
+    },
+    {
+      "evidence_id": "MHL-2025-088-001",
+      "clause_id": "MHL-2025-088",
+      "original_text": "空中交通管制员值勤时间不得超过国务院民用航空主管部门规定的时限。\n空中交通管制员受到酒精类饮料、麻醉剂或者其他药物的影响，损及工作能力的，不得进行空中交通管制工作。",
+      "locator": {
+        "page": null,
+        "paragraph": "第五章 空中航行 第三节 飞行保障 第八十八条"
+      }
+    },
+    {
+      "evidence_id": "MHL-2025-098-001",
+      "clause_id": "MHL-2025-098",
+      "original_text": "公共航空运输，是指以营利为目的，使用国务院民用航空主管部门规定的民用航空器运送旅客、行李、邮件或者货物的民用航空活动。",
+      "locator": {
+        "page": null,
+        "paragraph": "第六章 公共航空运输 第一节 一般规定 第九十八条"
+      }
+    },
+    {
+      "evidence_id": "MHL-2025-157-001",
+      "clause_id": "MHL-2025-157",
+      "original_text": "通用航空，是指使用民用航空器从事公共航空运输以外的民用航空活动。",
+      "locator": {
+        "page": null,
+        "paragraph": "第七章 通用航空 第一百五十七条"
+      }
+    },
+    {
+      "evidence_id": "MHL-2025-163-001",
+      "clause_id": "MHL-2025-163",
+      "original_text": "国务院民用航空主管部门依照本法和有关法律、行政法规的规定负责民用航空安全保卫管理工作，国务院公安部门依照本法和有关法律、行政法规的规定负责民用航空安全保卫管理有关工作，其他有关部门和单位应当密切配合、协调联动，按照职责共同维护民用航空安全和秩序。\n国家对民用航空安全保卫管理职责作出调整的，依照其规定。",
+      "locator": {
+        "page": null,
+        "paragraph": "第八章 民用航空安全保卫 第一百六十三条"
+      }
+    },
+    {
+      "evidence_id": "MHL-2025-173-001",
+      "clause_id": "MHL-2025-173",
+      "original_text": "国务院有关部门、空中交通管制单位、航空运输企业、民用机场运营人及其他有关单位应当依照法律、行政法规和国家有关规定，制定民用航空器事故应急预案，并定期开展应急演练。",
+      "locator": {
+        "page": null,
+        "paragraph": "第九章 搜寻援救和事故调查 第一百七十三条"
+      }
+    },
+    {
+      "evidence_id": "MHL-2025-262-001",
+      "clause_id": "MHL-2025-262",
+      "original_text": "本法自2026年7月1日起施行。",
+      "locator": {
+        "page": null,
+        "paragraph": "第十六章 附　　则 第二百六十二条"
+      }
+    },
+    {
+      "evidence_id": "KGZ-2022-004-001",
+      "clause_id": "KGZ-2022-004",
+      "original_text": "空中交通管理的目的是有效地维护和促进空中交通安全，维护空中交通秩序，保障空中交通顺畅。空中交通管理包括空中交通服务、空中交通流量管理和空域管理。",
+      "locator": {
+        "page": null,
+        "paragraph": "第一章 总  则 第四条"
+      }
+    },
+    {
+      "evidence_id": "KGZ-2022-005-001",
+      "clause_id": "KGZ-2022-005",
+      "original_text": "空中交通服务包括空中交通管制服务、飞行情报服务和告警服务。\n空中交通管制服务的目的是防止航空器与航空器相撞及在机动区内航空器与障碍物相撞，维护和加快空中交通的有序流动。\n飞行情报服务的目的是向飞行中的航空器提供有助于安全和有效地实施飞行的建议和情报。\n告警服务的目的是向有关组织发出需要搜寻援救航空器的通知，并根据需要协助该组织或者协调该项工作的进行。",
+      "locator": {
+        "page": null,
+        "paragraph": "第一章 总  则 第五条"
+      }
+    },
+    {
+      "evidence_id": "KGZ-2022-006-001",
+      "clause_id": "KGZ-2022-006",
+      "original_text": "空中交通管制服务包括机场管制服务、进近管制服务和区域管制服务。\n机场管制服务是向在机场机动区内运行的航空器以及在机场附近飞行且接受进近和区域管制以外的航空器提供的空中交通管制服务。\n进近管制服务是向进场或者离场飞行阶段接受管制的航空器提供的空中交通管制服务。\n区域管制服务是向接受机场和进近管制服务以外的航空器提供的空中交通管制服务。",
+      "locator": {
+        "page": null,
+        "paragraph": "第一章 总  则 第六条"
+      }
+    },
+    {
+      "evidence_id": "KGZ-2022-014-001",
+      "clause_id": "KGZ-2022-014",
+      "original_text": "空中交通服务由空中交通管制单位（以下简称管制单位）提供。管制单位应当为下列航空器活动提供空中交通管制服务：\n（一）高空管制区、中低空管制区、进近管制区、机场管制地带内的所有仪表飞行规则的飞行；\n（二）中低空管制区、进近管制区、机场管制地带内的所有目视飞行规则的飞行；\n（三）特殊目视飞行规则的飞行；\n（四）机场交通。",
+      "locator": {
+        "page": null,
+        "paragraph": "第二章 机构与运行管理 第一节 空中交通管制单位 第十四条"
+      }
+    },
+    {
+      "evidence_id": "KGZ-2022-020-001",
+      "clause_id": "KGZ-2022-020",
+      "original_text": "管制单位应当履行下列空中交通服务的职责：\n（一）空中交通服务报告室负责受理和审核飞行计划的申请，向有关管制单位和飞行保障单位通报飞行计划和动态。\n（二）塔台管制单位负责对本塔台管辖范围内航空器的推出、开车、滑行、起飞、着陆和与其有关的机动飞行的空中交通服务。\n（三）进近管制单位负责一个或者数个机场的航空器进、离场及其空域范围内其他飞行的空中交通服务。\n（四）区域管制单位负责向本管制区内受管制的航空器提供空中交通服务，负责管制并向有关单位通报飞行申请和动态。\n（五）地区空中交通运行管理单位负责统一协调所辖区域内民航空中交通管制工作，监控所辖区域内民航空中交通管理系统的日常运行情况，协调处理所辖区域内特殊情况下的飞行，承担本地区搜寻援救协调中心职责。\n（六）全国空中交通运行管理单位负责统一协调全国民航空中交通管制工作，监控全国民航空中交通管理系统的日常运行情况，协调处理特殊情况下的飞行，承担民航局搜寻援救协调中心职责。",
+      "locator": {
+        "page": null,
+        "paragraph": "第二章 机构与运行管理 第一节 空中交通管制单位 第二十条"
+      }
+    },
+    {
+      "evidence_id": "KGZ-2022-071-001",
+      "clause_id": "KGZ-2022-071",
+      "original_text": "从事空中交通管制工作的人员应当按照规定参加体检并取得相应的体检合格证，完成规定的培训，通过理论考试和技能考核，获得必要的申请经历，取得执照，方可从事与其执照相适应的空中交通管制工作。",
+      "locator": {
+        "page": null,
+        "paragraph": "第三章 管制员执照及培训 第一节 管制员执照 第七十一条"
+      }
+    },
+    {
+      "evidence_id": "KGZ-2022-079-001",
+      "clause_id": "KGZ-2022-079",
+      "original_text": "空域应当分类划设，符合航路的结构、机场的布局、飞行活动的性质和提供空中交通服务的需要。",
+      "locator": {
+        "page": null,
+        "paragraph": "第四章 空  域 第一节 一般规定 第七十九条"
+      }
+    },
+    {
+      "evidence_id": "KGZ-2022-084-001",
+      "clause_id": "KGZ-2022-084",
+      "original_text": "管制空域应当根据所划空域内的航路结构和通信、导航、监视和气象保障能力划分，以便对所划空域内的航空器飞行提供有效的空中交通管制服务。",
+      "locator": {
+        "page": null,
+        "paragraph": "第四章 空  域 第三节 管制空域 第八十四条"
+      }
+    },
+    {
+      "evidence_id": "KGZ-2022-109-001",
+      "clause_id": "KGZ-2022-109",
+      "original_text": "为管制的航空器配备间隔时，应当为航空器提供至少下列一种间隔：\n（一）垂直间隔。航空器的垂直间隔应当按照规定的飞行高度层、高度或者高配备；\n（二）水平间隔。在同航迹、交叉航迹或者逆向飞行的航空器之间，可以通过保持一个以时间或者距离表示的纵向间隔的方式配备水平间隔；在不同的航路上或者在不同地理位置飞行的航空器之间，可以通过使航空器保持横向间隔的方式配备水平间隔。",
+      "locator": {
+        "page": null,
+        "paragraph": "第五章 一般规则 第一节 空中交通管制服务的提供 第一百零九条"
+      }
+    },
+    {
+      "evidence_id": "KGZ-2022-127-001",
+      "clause_id": "KGZ-2022-127",
+      "original_text": "除出现了人力不可抗拒因素或者应急情况之外，管制员的执勤时间应当符合下列要求：\n（一）\t管制单位不得安排管制员连续执勤超过10小时；\n（二）\t如果管制员在连续24小时内被安排执勤超过10小时，管制单位应当在管制员执勤时间到达或者累计到达10小时之前为其提供至少连续8小时的休息时间；\n（三）\t管制员在1个日历周内的执勤时间不得超过40小时；\n（四）\t管制席的管制员连续岗位执勤时间不得超过6小时；从事雷达管制的管制员，连续岗位执勤时间不得超过2小时，两次岗位执勤时间之间的间隔不得少于30分钟；\n（五）\t管制单位应当在任意连续7个日历日内为管制员安排1个至少连续24小时的休息期，或者在任一日历月中安排相当时间的休息期；\n（六）\t管制单位应当在每个日历年内为管制员安排至少一次连续5日以上的休息时间。\n由于人力不可抗拒因素或者应急情况，导致管制员的执勤时间或者岗位执勤时间超出了上述规定时，管制单位应在条件允许时，及时安排管制员休息，超出规定的执勤时间或者岗位执勤时间应计入下一执勤时间。",
+      "locator": {
+        "page": null,
+        "paragraph": "第五章 一般规则 第四节 管制员的执勤 第一百二十七条"
+      }
+    },
+    {
+      "evidence_id": "KGZ-2022-128-001",
+      "clause_id": "KGZ-2022-128",
+      "original_text": "管制员在下列情况不得参加管制岗位执勤：\n（一）管制员身体出现不符合民航局规定的航空人员体检合格标准的情况时；\n（二）管制员在饮用任何含酒精饮料之后的8小时之内或处在酒精作用之下、血液中酒精含量等于或者大于0.04％，或者受到任何作用于精神的物品影响损及工作能力时；\n（三）管制员被暂停行使执照权利期间；\n（四）管制单位或者管制员本人认为不适合参加管制岗位执勤的情形。",
+      "locator": {
+        "page": null,
+        "paragraph": "第五章 一般规则 第四节 管制员的执勤 第一百二十八条"
+      }
+    },
+    {
+      "evidence_id": "KGZ-2022-130-001",
+      "clause_id": "KGZ-2022-130",
+      "original_text": "航空器驾驶员或者其代理人应当按照规定时间在航空器起飞前向起飞机场的空中交通服务报告室提交经批准的飞行计划（领航计划申请表），其内容应当符合《民用航空飞行动态固定电报格式》（MH/T4007）的要求。",
+      "locator": {
+        "page": null,
+        "paragraph": "第五章 一般规则 第五节 飞行申请和飞行计划 第一百三十条"
+      }
+    },
+    {
+      "evidence_id": "KGZ-2022-133-001",
+      "clause_id": "KGZ-2022-133",
+      "original_text": "塔台、进近、区域等管制单位应当使用飞行进程单。航空器进入管制区前，管制单位应当准备好记录有该航空器信息的飞行进程单。航空器在飞行过程中，管制员应当将该航空器动态、管制许可和指令及有关内容及时、准确、清晰地记入相应的飞行进程单。",
+      "locator": {
+        "page": null,
+        "paragraph": "第五章 一般规则 第六节 飞行进程单 第一百三十三条"
+      }
+    },
+    {
+      "evidence_id": "KGZ-2022-135-001",
+      "clause_id": "KGZ-2022-135",
+      "original_text": "管制单位向航空器和其他有关管制单位通报的气象情报，均以民用航空气象服务机构（以下简称气象服务机构）所提供的情报为准。但管制单位也可通报由航空器驾驶员报告的或管制单位观察到的气象情报，并说明气象情报的来源。\n管制单位引接使用气象服务机构自动观测气象情报时，应当与该气象服务机构明确气象情报的使用条件和方法。",
+      "locator": {
+        "page": null,
+        "paragraph": "第五章 一般规则 第七节 气象情报 第一百三十五条"
+      }
+    },
+    {
+      "evidence_id": "KGZ-2022-141-001",
+      "clause_id": "KGZ-2022-141",
+      "original_text": "机场区域的高度表拨正值：\n（一）规定有过渡高和过渡高度层的机场，在过渡高度层及其以上的高度使用标准大气压1013.2百帕（760毫米汞柱）。在过渡高及其以下的高度使用机场场面气压，另有规定者除外；\n（二）没有规定过渡高或者过渡高度和过渡高度层的机场，使用机场场面气压；\n（三）使用机场场面气压的机场，如果机场标高较高，当航空器气压高度表的气压刻度不能调整到机场场面气压数值时，可以使用假定零点高度；\n（四）规定有过渡高度和过渡高度层的机场，在过渡高度层及其以上的高度使用标准大气压1013.2百帕（760毫米汞柱）。在过渡高度及其以下的高度使用机场修正海平面气压。",
+      "locator": {
+        "page": null,
+        "paragraph": "第五章 一般规则 第八节 高度表拨正和过渡高度 第一百四十一条"
+      }
+    },
+    {
+      "evidence_id": "KGZ-2022-247-001",
+      "clause_id": "KGZ-2022-247",
+      "original_text": "尾流间隔标准根据机型种类而定，本规则中航空器机型种类按航空器最大允许起飞全重分为下列三类：\n（一）重型机：最大允许起飞全重等于或大于136000千克的航空器；\n（二）中型机：最大允许起飞全重大于7000千克，小于136000千克的航空器；\n（三）轻型机：最大允许起飞全重等于或小于7000千克的航空器。\n前机是波音757型时，按照前机为重型机的尾流间隔执行。",
+      "locator": {
+        "page": null,
+        "paragraph": "第六章 管制间隔的方法和标准 第五节 航空器尾流间隔标准 第二百四十七条"
+      }
+    },
+    {
+      "evidence_id": "KGZ-2022-284-001",
+      "clause_id": "KGZ-2022-284",
+      "original_text": "航空器通常应当逆风起飞和着陆，但是当跑道长度、坡度和净空条件允许，航空器也可以在顺风分量风速不大于2.5米／秒时起飞和着陆；在着陆跑道接地带或者在起飞跑道离地端安装有风速仪，其着陆或者起飞顺风分量风速可以大于2.5米/秒，但不得大于3.5米/秒；管制员不得安排航空器在污染跑道或者湿跑道顺风起飞和着陆。\n当使用干跑道和洁净跑道时，侧风分量风速（包括阵风）不得大于10米/秒；使用湿跑道或者污染跑道时，侧风分量风速（包括阵风）不得大于7.5米/秒。\n如果航空器驾驶员根据飞行手册或者航空公司运行手册请求或者管制员询问能否在风速大于以上规定数值起飞和着陆，在空中交通情况允许的情况下，是否起飞或着陆，由航空器驾驶员根据机型性能自行决定，塔台管制员负责提供当时的风向、风速和要求的协助。\n管制单位可参照本规则附件15制定本单位侧风、顺风分量标准表。\n当转换使用跑道方向过程中短时使用跑道顺风分量超过本条第一款所规定的2.5米/秒或者3.5米/秒但不大于5米/秒时，管制员应当通知航空器驾驶员。航空器驾驶员根据机型性能或者航空公司运行手册决定是否使用管制员安排的顺风跑道起飞或者着陆。塔台管制单位与进近管制单位，要针对转换使用跑道方向过程中短时使用跑道顺风分量超过2.5米/秒或者3.5米/秒但不大于5米/秒的情况，分析航空器性能对顺风起降条件的适应性，研究顺风条件对管制运行的影响，征求机场和航空公司意见，制定本机场使用跑道转换工作程序，并发布相关航空情报系列资料。",
+      "locator": {
+        "page": null,
+        "paragraph": "第七章 机场和进近管制服务 第三节 跑道的选择和使用 第二百八十四条"
+      }
+    },
+    {
+      "evidence_id": "KGZ-2022-319-001",
+      "clause_id": "KGZ-2022-319",
+      "original_text": "当塔台管制员确信进近着陆的航空器飞越跑道入口时符合下列条件，可向该航空器发布着陆许可，但该着陆许可不得在前方着陆航空器飞越跑道入口之前发出：\n（一）符合航空器之间尾流间隔标准；\n（二）着陆航空器飞越跑道入口前，前行离场航空器已经飞越使用跑道末端或者已开始转弯；\n（三）着陆航空器飞越跑道入口前，前行着陆航空器已经脱离使用跑道。\n发出着陆许可后，上述条件有变化的，塔台管制员应当立即通知航空器复飞，同时简要说明复飞原因；复飞航空器高度在昼间100米，夜间150米以下，或者未开始第一转弯，跑道上的其他航空器不得起飞；复飞和重新进入着陆的程序，按照公布的程序执行。着陆或者复飞由航空器驾驶员最后决定，并且对其决定负责。",
+      "locator": {
+        "page": null,
+        "paragraph": "第七章 机场和进近管制服务 第五节 进场管制 第三百一十九条"
+      }
+    },
+    {
+      "evidence_id": "KGZ-2022-389-001",
+      "clause_id": "KGZ-2022-389",
+      "original_text": "在下列特殊情况下应当使用特殊编码：\n（一）空中遇到非法干扰时，使用Ａ7500；\n（二）无线电通信失效时，使用Ａ7600；\n（三）紧急和遇险时，使用Ａ7700；\n（四）抢险救灾的航空器收不到管制单位二次雷达代码的指令时，使用A1255、A1277；\n（五）航空器收不到管制单位二次雷达代码的指令时，使用A2000。\n代码A0000由管制单位指定给航空器临时使用。",
+      "locator": {
+        "page": null,
+        "paragraph": "第十一章 雷达管制 第二节 航空器二次监视雷达应答机使用和高度确认 第三百八十九条"
+      }
+    },
+    {
+      "evidence_id": "KGZ-2022-519-001",
+      "clause_id": "KGZ-2022-519",
+      "original_text": "根据航空器紧急程度、遇险性质，可将紧急情况分为情况不明、告警、遇险三个阶段：\n（一）情况不明阶段是指以下任意一种情形：\n1.30分钟未能与航空器建立或者保持正常的通信联络；\n2.航空器在预计到达时间以后30分钟内仍未到达。\n符合以上条件，但管制单位能够确认航空器及其机上人员安全的除外。\n（二）告警阶段是指以下任意一种情形：\n1.在不明阶段之后，继续设法和该航空器建立通信联络而未能成功，或者通过其他有关方面查询仍未得到关于该航空器的消息；\n2.已经取得着陆许可的航空器，在预计着陆时间后5分钟内尚未着陆，也未再取得通信联络；\n3.收到的情报表明，航空器的运行能力已受到损害，但尚未达到可能迫降的程度；\n4.已知或者相信航空器受到了非法干扰。\n（三）遇险阶段是指以下任意一种情形：\n1.在告警阶段之后，进一步试图和该航空器联络而未成功或者通过广泛的查询仍无消息，表明该航空器已有遇险的可能性；\n2.认为机上燃油已经用完，或者油量不足以使该航空器飞抵安全地点；\n3.收到的情报表明，航空器的运行能力已受到损害可能需要迫降；\n4.已收到的情报表明或有理由相信该航空器将要或已经迫降。\n符合以上条件，但有充足理由确信航空器及其机上人员未受到严重和紧急危险的威胁而不需要立即援助者除外。",
+      "locator": {
+        "page": null,
+        "paragraph": "第十三章 飞行情报服务和告警服务 第二节 告警服务 第五百一十九条"
+      }
+    },
+    {
+      "evidence_id": "MHL-2025-034-001",
+      "clause_id": "MHL-2025-034",
+      "original_text": "从事民用无人驾驶航空器的设计、生产、进口、维修和飞行活动，应当按照国家有关规定向国务院民用航空主管部门申请取得适航许可，按照规定无需取得适航许可的除外。\n从事民用无人驾驶航空器生产的机构应当按照国家有关规定为其生产的无人驾驶航空器设置唯一产品识别码。",
+      "locator": {
+        "page": null,
+        "paragraph": "第二章 民用航空器 第三节 民用航空器适航管理 第三十四条"
+      }
+    },
+    {
+      "evidence_id": "KGZ-2022-225-001",
+      "clause_id": "KGZ-2022-225",
+      "original_text": "同航迹、同高度、同速度飞行的航空器之间，纵向间隔为10分钟。\n管制单位间订有协议的，按照协议规定执行，但不得低于此标准。",
+      "locator": {
+        "page": null,
+        "paragraph": "第六章 管制间隔的方法和标准 第三节 仪表飞行水平间隔 第二百二十五条"
+      }
+    },
+    {
+      "evidence_id": "KGZ-2022-240-001",
+      "clause_id": "KGZ-2022-240",
+      "original_text": "航空器按照目视飞行规则飞行应当符合以下气象条件：航空器与云的水平距离不得小于1500米，垂直距离不得小于300米；高度3000米（含）以上，能见度不得小于8千米，高度3000米以下，能见度不得小于5千米。",
+      "locator": {
+        "page": null,
+        "paragraph": "第六章 管制间隔的方法和标准 第四节 目视飞行水平间隔 第二百四十条"
+      }
+    },
+    {
+      "evidence_id": "KGZ-2022-092-001",
+      "clause_id": "KGZ-2022-092",
+      "original_text": "按照国家有关规定未经特别批准，任何航空器不得飞入空中禁区和临时空中禁区。\n在规定时限内，未经飞行管制部门许可的航空器，不得飞入空中限制区或者临时空中限制区。\n在规定时限内，禁止无关航空器飞入空中危险区或者临时空中危险区。",
+      "locator": {
+        "page": null,
+        "paragraph": "第四章 空  域 第四节 空中危险区、空中限制区、空中禁区 第九十二条"
+      }
+    },
+    {
+      "evidence_id": "MHL-2025-202-001",
+      "clause_id": "MHL-2025-202",
+      "original_text": "外国民用航空器根据其国籍登记国政府与中华人民共和国政府签订的协定、协议的规定，或者经国务院民用航空主管部门批准或者接受，方可飞入、飞出中华人民共和国领空和在中华人民共和国境内飞行、降落。\n对于不符合前款规定，擅自飞入、飞出中华人民共和国领空的外国民用航空器，中华人民共和国有关机关有权采取必要措施，令其在指定的机场降落；对于虽然符合前款规定，但是有合理的根据认为需要对其进行检查的，有关机关有权令其在指定的机场降落。",
+      "locator": {
+        "page": null,
+        "paragraph": "第十一章 对外国民用航空器的特别规定 第二百零二条"
+      }
+    },
+    {
+      "evidence_id": "KGZ-2022-031-001",
+      "clause_id": "KGZ-2022-031",
+      "original_text": "管制单位应当按照国家有关规定，建立、健全本单位的空中交通服务应急预案，明确应急处置工作程序。空中交通服务应急预案应当与国家或者民航行业其他应急预案相互协调。",
+      "locator": {
+        "page": null,
+        "paragraph": "第二章 机构与运行管理 第四节 空中交通服务应急预案 第三十一条"
+      }
+    },
+    {
+      "evidence_id": "MHL-2025-096-001",
+      "clause_id": "MHL-2025-096",
+      "original_text": "信息通信企业应当对民用航空电信传输优先提供服务。\n国务院气象主管机构应当向民用航空气象机构提供必要的气象资料和预报产品。",
+      "locator": {
+        "page": null,
+        "paragraph": "第五章 空中航行 第三节 飞行保障 第九十六条"
+      }
+    },
+    {
+      "evidence_id": "KGZ-2022-142-001",
+      "clause_id": "KGZ-2022-142",
+      "original_text": "航路、航线飞行使用的高度表拨正值为1013.2百帕（760毫米汞柱）。",
+      "locator": {
+        "page": null,
+        "paragraph": "第五章 一般规则 第八节 高度表拨正和过渡高度 第一百四十二条"
+      }
+    },
+    {
+      "evidence_id": "KGZ-2022-248-001",
+      "clause_id": "KGZ-2022-248",
+      "original_text": "当使用下述跑道时，前后起飞离场的航空器为重型机和中型机、重型机和轻型机、中型机和轻型机，其非雷达间隔的尾流间隔不得少于2分钟（参照附件10图32、33）；前后起飞离场的航空器为A380-800型机和中型机、A380-800型机和轻型机，其非雷达间隔的尾流间隔不得少于3分钟；前后起飞离场的航空器为A380-800型机和其他重型机时，其非雷达间隔的尾流间隔不得少于2分钟：\n（一）同一跑道；\n（二）平行跑道，且跑道中心线之间距离小于760米；\n（三）交叉跑道，且后方航空器将在前方航空器的同一高度上，或者低于前方航空器且高度差小于300米的高度上穿越前方航空器的航迹；\n（四）平行跑道，跑道中心线之间距离大于760米，但是，后方航空器将在前方航空器的同一高度上，或者低于前方航空器且高度差小于300米的高度上穿越前方航空器的航迹。\n本条第（一）项所述航空器在进行训（熟）练飞行连续起落时，除后方航空器驾驶员能保证在高于前方航空器航径的高度以上飞行外，其尾流间隔时间应当在现行标准基础上增加1分钟。",
+      "locator": {
+        "page": null,
+        "paragraph": "第六章 管制间隔的方法和标准 第五节 航空器尾流间隔标准 第二百四十八条"
+      }
+    }
+  ],
+  "relations": [
+    {
+      "relation_id": "rel-MHL-2025-036-KGZ-2022-071",
+      "from_clause_id": "MHL-2025-036",
+      "to_clause_id": "KGZ-2022-071",
+      "relation_type": "主题关联",
+      "evidence_ids": [
+        "MHL-2025-036-001",
+        "KGZ-2022-071-001"
+      ],
+      "review_status": "confirmed"
+    },
+    {
+      "relation_id": "rel-MHL-2025-037-MHL-2025-036",
+      "from_clause_id": "MHL-2025-037",
+      "to_clause_id": "MHL-2025-036",
+      "relation_type": "主题关联",
+      "evidence_ids": [
+        "MHL-2025-037-001",
+        "MHL-2025-036-001"
+      ],
+      "review_status": "confirmed"
+    },
+    {
+      "relation_id": "rel-MHL-2025-073-KGZ-2022-079",
+      "from_clause_id": "MHL-2025-073",
+      "to_clause_id": "KGZ-2022-079",
+      "relation_type": "主题关联",
+      "evidence_ids": [
+        "MHL-2025-073-001",
+        "KGZ-2022-079-001"
+      ],
+      "review_status": "confirmed"
+    },
+    {
+      "relation_id": "rel-MHL-2025-076-KGZ-2022-084",
+      "from_clause_id": "MHL-2025-076",
+      "to_clause_id": "KGZ-2022-084",
+      "relation_type": "主题关联",
+      "evidence_ids": [
+        "MHL-2025-076-001",
+        "KGZ-2022-084-001"
+      ],
+      "review_status": "confirmed"
+    },
+    {
+      "relation_id": "rel-MHL-2025-083-MHL-2025-084",
+      "from_clause_id": "MHL-2025-083",
+      "to_clause_id": "MHL-2025-084",
+      "relation_type": "主题关联",
+      "evidence_ids": [
+        "MHL-2025-083-001",
+        "MHL-2025-084-001"
+      ],
+      "review_status": "confirmed"
+    },
+    {
+      "relation_id": "rel-MHL-2025-084-MHL-2025-083",
+      "from_clause_id": "MHL-2025-084",
+      "to_clause_id": "MHL-2025-083",
+      "relation_type": "主题关联",
+      "evidence_ids": [
+        "MHL-2025-084-001",
+        "MHL-2025-083-001"
+      ],
+      "review_status": "confirmed"
+    },
+    {
+      "relation_id": "rel-MHL-2025-086-KGZ-2022-005",
+      "from_clause_id": "MHL-2025-086",
+      "to_clause_id": "KGZ-2022-005",
+      "relation_type": "主题关联",
+      "evidence_ids": [
+        "MHL-2025-086-001",
+        "KGZ-2022-005-001"
+      ],
+      "review_status": "confirmed"
+    },
+    {
+      "relation_id": "rel-MHL-2025-088-KGZ-2022-127",
+      "from_clause_id": "MHL-2025-088",
+      "to_clause_id": "KGZ-2022-127",
+      "relation_type": "主题关联",
+      "evidence_ids": [
+        "MHL-2025-088-001",
+        "KGZ-2022-127-001"
+      ],
+      "review_status": "confirmed"
+    },
+    {
+      "relation_id": "rel-MHL-2025-098-MHL-2025-157",
+      "from_clause_id": "MHL-2025-098",
+      "to_clause_id": "MHL-2025-157",
+      "relation_type": "主题关联",
+      "evidence_ids": [
+        "MHL-2025-098-001",
+        "MHL-2025-157-001"
+      ],
+      "review_status": "confirmed"
+    },
+    {
+      "relation_id": "rel-MHL-2025-157-MHL-2025-098",
+      "from_clause_id": "MHL-2025-157",
+      "to_clause_id": "MHL-2025-098",
+      "relation_type": "主题关联",
+      "evidence_ids": [
+        "MHL-2025-157-001",
+        "MHL-2025-098-001"
+      ],
+      "review_status": "confirmed"
+    },
+    {
+      "relation_id": "rel-KGZ-2022-004-KGZ-2022-005",
+      "from_clause_id": "KGZ-2022-004",
+      "to_clause_id": "KGZ-2022-005",
+      "relation_type": "主题关联",
+      "evidence_ids": [
+        "KGZ-2022-004-001",
+        "KGZ-2022-005-001"
+      ],
+      "review_status": "confirmed"
+    },
+    {
+      "relation_id": "rel-KGZ-2022-005-MHL-2025-086",
+      "from_clause_id": "KGZ-2022-005",
+      "to_clause_id": "MHL-2025-086",
+      "relation_type": "主题关联",
+      "evidence_ids": [
+        "KGZ-2022-005-001",
+        "MHL-2025-086-001"
+      ],
+      "review_status": "confirmed"
+    },
+    {
+      "relation_id": "rel-KGZ-2022-005-KGZ-2022-006",
+      "from_clause_id": "KGZ-2022-005",
+      "to_clause_id": "KGZ-2022-006",
+      "relation_type": "主题关联",
+      "evidence_ids": [
+        "KGZ-2022-005-001",
+        "KGZ-2022-006-001"
+      ],
+      "review_status": "confirmed"
+    },
+    {
+      "relation_id": "rel-KGZ-2022-006-KGZ-2022-005",
+      "from_clause_id": "KGZ-2022-006",
+      "to_clause_id": "KGZ-2022-005",
+      "relation_type": "主题关联",
+      "evidence_ids": [
+        "KGZ-2022-006-001",
+        "KGZ-2022-005-001"
+      ],
+      "review_status": "confirmed"
+    },
+    {
+      "relation_id": "rel-KGZ-2022-014-MHL-2025-076",
+      "from_clause_id": "KGZ-2022-014",
+      "to_clause_id": "MHL-2025-076",
+      "relation_type": "主题关联",
+      "evidence_ids": [
+        "KGZ-2022-014-001",
+        "MHL-2025-076-001"
+      ],
+      "review_status": "confirmed"
+    },
+    {
+      "relation_id": "rel-KGZ-2022-020-KGZ-2022-014",
+      "from_clause_id": "KGZ-2022-020",
+      "to_clause_id": "KGZ-2022-014",
+      "relation_type": "主题关联",
+      "evidence_ids": [
+        "KGZ-2022-020-001",
+        "KGZ-2022-014-001"
+      ],
+      "review_status": "confirmed"
+    },
+    {
+      "relation_id": "rel-KGZ-2022-071-MHL-2025-037",
+      "from_clause_id": "KGZ-2022-071",
+      "to_clause_id": "MHL-2025-037",
+      "relation_type": "主题关联",
+      "evidence_ids": [
+        "KGZ-2022-071-001",
+        "MHL-2025-037-001"
+      ],
+      "review_status": "confirmed"
+    },
+    {
+      "relation_id": "rel-KGZ-2022-079-MHL-2025-073",
+      "from_clause_id": "KGZ-2022-079",
+      "to_clause_id": "MHL-2025-073",
+      "relation_type": "主题关联",
+      "evidence_ids": [
+        "KGZ-2022-079-001",
+        "MHL-2025-073-001"
+      ],
+      "review_status": "confirmed"
+    },
+    {
+      "relation_id": "rel-KGZ-2022-084-MHL-2025-076",
+      "from_clause_id": "KGZ-2022-084",
+      "to_clause_id": "MHL-2025-076",
+      "relation_type": "主题关联",
+      "evidence_ids": [
+        "KGZ-2022-084-001",
+        "MHL-2025-076-001"
+      ],
+      "review_status": "confirmed"
+    },
+    {
+      "relation_id": "rel-KGZ-2022-127-MHL-2025-088",
+      "from_clause_id": "KGZ-2022-127",
+      "to_clause_id": "MHL-2025-088",
+      "relation_type": "主题关联",
+      "evidence_ids": [
+        "KGZ-2022-127-001",
+        "MHL-2025-088-001"
+      ],
+      "review_status": "confirmed"
+    },
+    {
+      "relation_id": "rel-KGZ-2022-128-KGZ-2022-127",
+      "from_clause_id": "KGZ-2022-128",
+      "to_clause_id": "KGZ-2022-127",
+      "relation_type": "主题关联",
+      "evidence_ids": [
+        "KGZ-2022-128-001",
+        "KGZ-2022-127-001"
+      ],
+      "review_status": "confirmed"
+    },
+    {
+      "relation_id": "rel-KGZ-2022-319-KGZ-2022-247",
+      "from_clause_id": "KGZ-2022-319",
+      "to_clause_id": "KGZ-2022-247",
+      "relation_type": "主题关联",
+      "evidence_ids": [
+        "KGZ-2022-319-001",
+        "KGZ-2022-247-001"
+      ],
+      "review_status": "confirmed"
+    },
+    {
+      "relation_id": "rel-KGZ-2022-519-MHL-2025-173",
+      "from_clause_id": "KGZ-2022-519",
+      "to_clause_id": "MHL-2025-173",
+      "relation_type": "主题关联",
+      "evidence_ids": [
+        "KGZ-2022-519-001",
+        "MHL-2025-173-001"
+      ],
+      "review_status": "confirmed"
+    },
+    {
+      "relation_id": "rel-MHL-2025-031-MHL-2025-034",
+      "from_clause_id": "MHL-2025-031",
+      "to_clause_id": "MHL-2025-034",
+      "relation_type": "主题关联",
+      "evidence_ids": [
+        "MHL-2025-031-001",
+        "MHL-2025-034-001"
+      ],
+      "review_status": "confirmed"
+    },
+    {
+      "relation_id": "rel-MHL-2025-079-KGZ-2022-225",
+      "from_clause_id": "MHL-2025-079",
+      "to_clause_id": "KGZ-2022-225",
+      "relation_type": "主题关联",
+      "evidence_ids": [
+        "MHL-2025-079-001",
+        "KGZ-2022-225-001"
+      ],
+      "review_status": "confirmed"
+    },
+    {
+      "relation_id": "rel-MHL-2025-080-KGZ-2022-240",
+      "from_clause_id": "MHL-2025-080",
+      "to_clause_id": "KGZ-2022-240",
+      "relation_type": "主题关联",
+      "evidence_ids": [
+        "MHL-2025-080-001",
+        "KGZ-2022-240-001"
+      ],
+      "review_status": "confirmed"
+    },
+    {
+      "relation_id": "rel-MHL-2025-082-KGZ-2022-092",
+      "from_clause_id": "MHL-2025-082",
+      "to_clause_id": "KGZ-2022-092",
+      "relation_type": "主题关联",
+      "evidence_ids": [
+        "MHL-2025-082-001",
+        "KGZ-2022-092-001"
+      ],
+      "review_status": "confirmed"
+    },
+    {
+      "relation_id": "rel-MHL-2025-085-MHL-2025-202",
+      "from_clause_id": "MHL-2025-085",
+      "to_clause_id": "MHL-2025-202",
+      "relation_type": "主题关联",
+      "evidence_ids": [
+        "MHL-2025-085-001",
+        "MHL-2025-202-001"
+      ],
+      "review_status": "confirmed"
+    },
+    {
+      "relation_id": "rel-MHL-2025-173-KGZ-2022-031",
+      "from_clause_id": "MHL-2025-173",
+      "to_clause_id": "KGZ-2022-031",
+      "relation_type": "主题关联",
+      "evidence_ids": [
+        "MHL-2025-173-001",
+        "KGZ-2022-031-001"
+      ],
+      "review_status": "confirmed"
+    },
+    {
+      "relation_id": "rel-KGZ-2022-109-KGZ-2022-225",
+      "from_clause_id": "KGZ-2022-109",
+      "to_clause_id": "KGZ-2022-225",
+      "relation_type": "主题关联",
+      "evidence_ids": [
+        "KGZ-2022-109-001",
+        "KGZ-2022-225-001"
+      ],
+      "review_status": "confirmed"
+    },
+    {
+      "relation_id": "rel-KGZ-2022-135-MHL-2025-096",
+      "from_clause_id": "KGZ-2022-135",
+      "to_clause_id": "MHL-2025-096",
+      "relation_type": "主题关联",
+      "evidence_ids": [
+        "KGZ-2022-135-001",
+        "MHL-2025-096-001"
+      ],
+      "review_status": "confirmed"
+    },
+    {
+      "relation_id": "rel-KGZ-2022-141-KGZ-2022-142",
+      "from_clause_id": "KGZ-2022-141",
+      "to_clause_id": "KGZ-2022-142",
+      "relation_type": "主题关联",
+      "evidence_ids": [
+        "KGZ-2022-141-001",
+        "KGZ-2022-142-001"
+      ],
+      "review_status": "confirmed"
+    },
+    {
+      "relation_id": "rel-KGZ-2022-247-KGZ-2022-248",
+      "from_clause_id": "KGZ-2022-247",
+      "to_clause_id": "KGZ-2022-248",
+      "relation_type": "主题关联",
+      "evidence_ids": [
+        "KGZ-2022-247-001",
+        "KGZ-2022-248-001"
+      ],
+      "review_status": "confirmed"
+    }
+  ],
+  "synonyms": []
+}
