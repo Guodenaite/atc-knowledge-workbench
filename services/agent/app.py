@@ -9,6 +9,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
 from contracts import ChatRequest
+from public_search import PublicSearchRequest, PublicSearchResult, search_public_sources
 from upstream import MODEL_TEMPERATURE, SEARCH_TOP_K, ServiceError, Upstreams
 from workflow import workflow
 
@@ -40,6 +41,11 @@ async def request_error(_: Request, error: RequestValidationError) -> JSONRespon
 @app.exception_handler(ServiceError)
 async def service_error(_: Request, error: ServiceError) -> JSONResponse:
     return error_response(error.status, error.code, str(error), [])
+
+
+@app.post("/v1/agent/public-search", summary="查交通运输部公开规章及原文")
+def public_search(request: PublicSearchRequest) -> PublicSearchResult:
+    return search_public_sources(request)
 
 
 @app.post("/v1/agent/chat", summary="查证空管问题并按需补查一次")

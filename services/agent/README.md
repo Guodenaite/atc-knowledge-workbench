@@ -35,6 +35,22 @@ Invoke-RestMethod -Uri http://127.0.0.1:8767/v1/agent/chat -Method Post -Content
 python -X utf8 -B examples/replay_followup.py --output-dir .\demo-sessions
 ```
 
+## 联网补查官方规章
+
+`POST /v1/agent/public-search` 是按需调用的独立入口。它使用[交通运输部规章库](https://xxgk.mot.gov.cn/2020/gz/)的公开标题检索表单，再打开匹配的官方正文页。输入缺少的法规名称或标题关键词。需要精确定位时，提交整数 `article_number`。省略条号时返回已读取正文的第一条选段。`limit` 为 1–3，默认 2。这个入口只需要 Agent 和可直连官方 HTTPS 站点的网络。
+
+启动 Agent 后，在此目录发送[示例请求](examples/public-search.request.json)。
+
+```powershell
+Invoke-RestMethod -Uri http://127.0.0.1:8767/v1/agent/public-search -Method Post -ContentType 'application/json; charset=utf-8' -InFile .\examples\public-search.request.json
+```
+
+- `found` 表示至少一个结果含可核对的正文片段。示例预期返回《民用航空空中交通管制员执照管理规则》第二条、官方链接、页面公开日期和版本说明。`excerpt_truncated` 标记截断的长摘录。
+- `links_only` 表示只得到官方链接，适用于目标条号缺失、详情超时、正文以附件形式发布等场景。`no_match` 表示规章库当前检索结果中没有匹配。检索入口不可用和超时分别返回 HTTP 502 和 504。
+- 接收端可独立展示 `source=public_web` 和 `fetched_at`。库内会话继续由 `/v1/agent/chat` 提供。规章库覆盖其公开检索范围，旧版、历史公告和其他机关文件需按原发布渠道查找。联网结果可供人工核对，正式入库沿用 1、2 号的审核流程。
+
+离线复跑接口边界用例见 `python -X utf8 -B -m unittest discover -s tests -v`。
+
 ## 给 7 号的同题对照
 
 在本目录启动知识库、网关和 Agent 后运行以下命令。首轮直接作答、沿关联补查和补查后仍缺证据各取一题。每题只切换 `enable_followup`，请求保持同一快照与模型。默认使用 `mock` 验证首轮证据和补查流程。要核对真实作答，将 `--model` 改为网关中确实调用可用的模型 ID。
