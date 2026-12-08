@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f6f3ec"><title>引文阅读台 · 空管知识工作台</title>
+<link rel="stylesheet" href="/reader.css">
+</head>
+<body>
+<header class="mast"><div class="wordmark"><i aria-hidden="true"></i>空管知识工作台</div><nav aria-label="工作台导航"><a href="#reading">法规阅读</a><button id="open-lab" type="button">联调会话 <span aria-hidden="true">↗</span></button></nav></header>
+<main>
+<div class="cover"><img src="/assets/tower-at-dawn.webp" alt="晨光中，客机从机场塔台旁的天空飞过。航空场景插图。" fetchpriority="high"><div class="cover-copy"><p lang="en">AIR TRAFFIC READER</p><h1>引文阅读台</h1><div class="cover-deck">空中交通管理规则 <span>/</span> 总则选读</div></div></div>
+<div class="spread" id="reading"><aside class="contents"><h2><span>阅读目录</span><span aria-hidden="true">↓</span></h2>
+<button data-issue="services" aria-current="page">服务与管制 <small>第五、六条</small></button>
+<button data-issue="management">空管的职责范围 <small>第四条</small></button>
+</aside>
+<section class="reader" aria-labelledby="reader-title"><div class="rubric"><span class="redline"></span><span id="section-name">法规选读</span></div><h2 id="reader-title">空中交通服务，<br>如何区分？</h2>
+<p class="byline" id="reader-meta">《民用航空空中交通管理规则》</p><div id="answers" aria-live="polite"></div>
+</section></div></main>
+<dialog id="lab" aria-labelledby="lab-title"><div class="lab-inner">
+<button class="close" aria-label="关闭联调会话" autofocus>×</button><p class="rubric">开发联调</p><h2 id="lab-title">模型联调</h2>
+<form id="gateway-form">
+<label for="gateway-model">网关模型</label><div class="gateway-menu"><select id="gateway-model" disabled><option value="">正在读取模型…</option></select><button type="button" id="refresh-models">刷新</button></div>
+<p id="gateway-status" class="source-meta" role="status"></p>
+<label for="gateway-question">测试消息</label><textarea id="gateway-question" rows="2" required>请确认已收到阅读台的联调请求。</textarea>
+<button type="submit" id="gateway-send" disabled>发送测试消息</button>
+</form>
+<div id="gateway-reply" role="status" aria-live="polite"></div>
+<details class="offline-lab"><summary>离线证据示例</summary><p id="question">正在加载…</p><button type="button" id="run" disabled>运行示例</button><p id="model" aria-live="polite"></p><div id="lab-answers"></div><details><summary>会话与查证记录</summary><p id="history">尚无运行记录</p><ol id="events"></ol></details></details>
+</div></dialog>
+<script type="module" src="/ui.js"></script></body></html>

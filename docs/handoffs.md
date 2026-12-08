@@ -5,6 +5,7 @@
 | A–B | 2 → 3、5、6、7 | [快照、证据编号与复跑命令](../database/examples/role1_a/README.md) | 已入库，接收方按说明复跑 |
 | A | 6 → 2、4、5 | 桌面分支的模拟会话，核对证据编号、模型身份、事件及图谱关系 | 待接口联调 |
 | B | 6 → 7 | 桌面安装包、启动步骤和模拟会话 | 待交付及干净机试装 |
+| B | 4 → 5、6 | [模型网关、菜单状态与错误格式](../services/models/README.md)，[接口样例](../contracts/models.example.json)；`python -B -m atc_models serve` 后在 `127.0.0.1:8766` 调用 | 模拟可跑：`mock` 可用；云端与服务器模型待配置密钥和隧道后转为真实可跑 |
 | D（联调） | 2 → 3、5、6、7 | [v2 知识库快照、证据清单和复跑命令](../database/snapshots/atc-role1-full-20261208-v2/README.md) | 真实可跑，待接收方复跑 |
 | D（短查询） | 2 → 5、6、7 | [短查询接口、10 条对照和证据回查演示](../database/examples/role1_v2/README.md) | 真实可跑，待接收方复跑 |
 | D（查询效率） | 2 → 5、6、7 | [固定快照的查询效率对照](../database/examples/role1_v2/README.md#同一快照的查询效率) | 真实可跑，待接收方复跑 |
@@ -12,6 +13,28 @@
 | D（索引与缓存） | 2 → 5、6、7 | [条号索引与重复查询对照](../database/examples/role1_v2/README.md#快照条号索引与查询缓存) | 真实可跑，待接收方复跑 |
 
 交付时填写分支与提交、复跑命令、预期结果和已知缺口。接收方追加测试环境与复跑结果。
+
+## 2026-12-08 · 主分支交接给 5、6、7 号 Agent
+
+本轮集成基于 2 号 PR #5 后的主线 `2a460f6`，纳入 4 号网关 `d486cfd` 和 6 号桌面联调 `cd9f60d`。从最新 `main` 开工，验收时记录本地 `git rev-parse HEAD` 的结果。
+
+**先复现已通过的链路。** 需要 Node.js 22+、Python 3.11+。两个 PowerShell 窗口均从仓库根目录开。第一个启动网关：
+
+```powershell
+cd services/models
+python -m pip install .
+python -B -m atc_models serve
+```
+
+第二个运行 `node apps/desktop/preview.mjs`，打开终端输出的本机地址。进入「联调会话」，选择 `mock`，发送一条测试消息。预期页面显示所选模型、实际模型、耗时和调用编号。用编号在 `~/.atc-workbench/logs/model-calls.jsonl` 找到同一次调用，核对 `model_id=mock` 和 `ok=true`。此次合并复测显示 5 个菜单项，HTTP 200，调用编号为 `fb0d9cc38ac7`。下次复跑会生成新编号。
+
+| 接收方 | 下一项工作 | 交回什么 |
+|---|---|---|
+| 5 号 · Agent 编排 | 用 2 号的 `/lookup` 查条款，按同一快照用 `/evidence-batch` 回查原文，再把问题与证据传给 4 号 `POST /v1/chat`。在会话中保留 `selected_model`、`actual_model`、各子问状态、证据编号和真实补查事件。 | 给 6、7 号直接作答、补查后作答、证据仍不足三份可复跑会话，附接口入口及启动命令。[会话草案](../contracts/session.example.json) · [网关契约](../contracts/models.example.json) |
+| 6 号 · 桌面 | 当前首页读取随应用提供的法规节选，「联调会话」真实调用网关，离线证据示例使用固定数据。收到 5 号正式接口后，把回答和引用连接到同一次运行的事件及原文。 | 给 7 号从桌面提问到打开证据的操作步骤，另交 Windows 安装包做干净机验收。 |
+| 7 号 · 独立评测 | 复跑上面的桌面链路，再在 `database/` 执行 `python -B -m unittest discover -s tests -q` 与 `python -X utf8 -B -m examples.role1_v2.replay`。 | 记录提交、快照、模型、调用编号及失败案例。本轮 14 个数据库测试通过，10 个短查询完成复跑，已从民航法第三十一条回查到 `MHL-2025-034-001`。 |
+
+4 号的 mock 接口已通过桌面验收。云端、实验室模型及 SFT 的运行验证以各自真实调用记录为准。数据库快照为 `atc-role1-full-20261208-v2`，按 [2 号的知识库说明](../database/README.md) 启动后默认监听 8765，模型网关默认监听 8766。
 
 ## 2 号知识库 v2
 
@@ -44,3 +67,7 @@
 - 交付分支为 `role2/database-v2`，改动见 [性能提交 `dcb51d7`](https://github.com/Guodenaite/atc-knowledge-workbench/commit/dcb51d720f0aef2dc664ecf0a5bfada8fbbf1935)。
 - 7 号在 `database/` 执行 `python -X utf8 -B -m examples.role1_v2.replay` 和 `python -X utf8 -B -m unittest discover -s tests -v`。预期「第31条」列出两个法规选项，带法规或版本的查询定位到对应证据，14 项接口测试通过。
 - v2 的 20 条对照返回与基线一致。首次按条号查快照时建立索引。重复关键词查询的本机中位耗时为 2.38 ms，接收方实测结果待补。
+
+## 4 → 6 模型网关联调
+
+6 号在 `role6/desktop-demo` 合入 4 号的 `d486cfd`，已从阅读台“联调会话”复跑。按根目录 README 启动两个服务，选择 mock 并发送消息。浏览器实测拉取 5 个菜单项，按 status 禁用不可用项。实测调用 `bb7c30ea2cba` 返回 HTTP 200、actual_model=mock，对应日志 model_id=mock 且 ok=true。模拟断连后可刷新恢复，离线引文示例可独立运行。这里验收的是本机网关与桌面间的 mock 调用。

@@ -1,0 +1,87 @@
+{
+  "schema_version": "0.1-draft",
+  "source": "mock",
+  "models": [
+    {
+      "id": "fixture-v0",
+      "label": "本地联调样例",
+      "available": true
+    }
+  ],
+  "run_id": "mock-run-001",
+  "question": "这次联调能定位哪条证据？文件何时生效？",
+  "selected_model": "fixture-v0",
+  "actual_model": "fixture-v0",
+  "events": [
+    {
+      "seq": 1,
+      "type": "search",
+      "message": "检索演示资料，找到一条段落。",
+      "evidence_ids": [
+        "demo-v1-p1"
+      ]
+    },
+    {
+      "seq": 2,
+      "type": "follow_up",
+      "message": "检查版本信息，样例缺少生效日期。",
+      "evidence_ids": []
+    }
+  ],
+  "answers": [
+    {
+      "subquestion": "能定位哪条证据？",
+      "status": "supported",
+      "text": "可定位到演示资料第 1 段。",
+      "evidence_ids": [
+        "demo-v1-p1"
+      ]
+    },
+    {
+      "subquestion": "文件何时生效？",
+      "status": "insufficient",
+      "text": "样例没有提供生效日期。",
+      "evidence_ids": []
+    }
+  ],
+  "evidence": [
+    {
+      "version": {
+        "version_label": "演示版 1",
+        "version_id": "mock-v1"
+      },
+      "original_text": "这是一段供桌面端验证原文定位功能的模拟资料。",
+      "document": {
+        "title": "桌面联调示例资料"
+      },
+      "locator": {
+        "paragraph": "第 1 段"
+      },
+      "evidence_id": "demo-v1-p1"
+    }
+  ],
+  "graph": {
+    "nodes": [
+      {
+        "id": "doc",
+        "name": "桌面联调示例资料"
+      },
+      {
+        "id": "passage",
+        "name": "第 1 段"
+      }
+    ],
+    "edges": [
+      {
+        "from": "doc",
+        "to": "passage",
+        "relation": "包含",
+        "status": "confirmed",
+        "evidence_ids": [
+          "demo-v1-p1"
+        ]
+      }
+    ]
+  },
+  "snapshot_id": "desktop-mock-v1"
+}

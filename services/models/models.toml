@@ -1,0 +1,64 @@
+# 空管知识工作台 · 模型菜单配置
+#
+# 每个 [[models]] 是下拉菜单里的一项，顺序即菜单顺序。
+# 这个文件不写密钥：api_key_env 只写“密钥放在哪个环境变量里”，真正的密钥配在本机环境变量中。
+#
+# 字段说明
+#   id              程序之间使用的编号，5 号、6 号和日志都用它
+#   label           菜单里显示的名字
+#   kind            cloud 云端 / local 自部署原版 / sft 自训 / mock 模拟
+#   provider        openai_compatible（千问、DeepSeek、vLLM、Ollama 都走这个）或 mock
+#   base_url        服务地址，到 /v1 为止
+#   model           发给服务方的模型名（只记在日志里，不显示在菜单）
+#   api_key_env     密钥所在的环境变量名；不需要密钥的服务删掉这一行
+#   timeout_seconds 单次调用超时，默认 120 秒
+#   extra_body      原样附加到请求里的额外参数
+
+[[models]]
+id = "qwen-plus"
+label = "通义千问（云端）"
+kind = "cloud"
+provider = "openai_compatible"
+base_url = "https://dashscope.aliyuncs.com/compatible-mode/v1"
+model = "qwen-plus"
+api_key_env = "DASHSCOPE_API_KEY"
+
+[[models]]
+id = "deepseek-chat"
+label = "DeepSeek（云端）"
+kind = "cloud"
+provider = "openai_compatible"
+base_url = "https://api.deepseek.com/v1"
+model = "deepseek-chat"
+api_key_env = "DEEPSEEK_API_KEY"
+
+# 实验室服务器上的 vLLM，经 SSH 隧道映射到本机 8000 端口：
+#   ssh -N -L 8000:localhost:8000 root@<SSH 地址> -p <SSH 端口>
+# vLLM 启动时 --served-model-name qwen3-14b，并用 --lora-modules qwen3-14b-atc-sft=<适配器目录> 挂上微调版。
+[[models]]
+id = "qwen3-14b"
+label = "Qwen3-14B 原版"
+kind = "local"
+provider = "openai_compatible"
+base_url = "http://127.0.0.1:8000/v1"
+model = "qwen3-14b"
+api_key_env = "ATC_VLLM_API_KEY"
+timeout_seconds = 180
+extra_body = { chat_template_kwargs = { enable_thinking = false } }
+
+[[models]]
+id = "qwen3-14b-atc-sft"
+label = "Qwen3-14B 空管微调版"
+kind = "sft"
+provider = "openai_compatible"
+base_url = "http://127.0.0.1:8000/v1"
+model = "qwen3-14b-atc-sft"
+api_key_env = "ATC_VLLM_API_KEY"
+timeout_seconds = 180
+extra_body = { chat_template_kwargs = { enable_thinking = false } }
+
+[[models]]
+id = "mock"
+label = "模拟模型（联调用）"
+kind = "mock"
+provider = "mock"

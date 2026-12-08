@@ -32,3 +32,21 @@
 6 号先开发三栏交互原型。正式桌面计划采用 TypeScript + Tauri 2，调用本机 Python/FastAPI 后端。2 号以 SQLite 管理审核资料，5 号用 LangGraph 编排查证，4 号提供统一云端／本地／自训推理入口。公共知识库与个人专题分别保存。Windows 打包需要 Rust MSVC、Microsoft C++ Build Tools 和 WebView2。后续将本机后端封装为桌面随附程序，交给 7 号在无开发工具的 Windows 上试装。[Tauri 环境要求](https://v2.tauri.app/start/prerequisites/) · [随附程序](https://v2.tauri.app/develop/sidecar/)
 
 下一项桌面验收是“安装 → 启动本机后端 → 显示就绪状态”。浏览器原型、真实问答、安装包分别记录验收状态。
+
+## 运行引文阅读台
+
+在仓库根目录运行 `node apps/desktop/preview.mjs`，打开终端显示的本机地址。首页按主题展示法规释读，点击结论下的“查看依据”可就地展开条款、版本和官方链接。法规节选来自团队联调快照 `atc-role1-full-20261208-v2` 第四至六条，随页面离线提供。塔台晨景为本项目生成的配图。
+
+### 联调 4 号模型网关
+
+保留阅读台预览窗口，另开 PowerShell，在仓库根目录执行：
+
+```powershell
+cd services/models
+python -m pip install .
+python -B -m atc_models serve
+```
+
+打开页面右上角“联调会话”。菜单从本机 `127.0.0.1:8766/v1/models` 读取，优先选中可用的 mock。点击“发送测试消息”会向 `POST /v1/chat` 提交本次所选模型和消息。显示的实际模型、耗时与调用编号来自网关。凭编号可在 `~/.atc-workbench/logs/model-calls.jsonl` 对照调用。缺密钥或不可达的选项显示原因。网关启动或配置变更后点击“刷新”。
+
+“离线证据示例”展示模拟证据和缺口处理，独立于网关响应。按 Esc 回到阅读页。
