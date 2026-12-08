@@ -63,6 +63,7 @@ HTTP 前缀为 `/v1/snapshots/{snapshot_id}`。读快照直接返回摘要，其
 | 快照 | `GET` 前缀路径 | 返回快照编号、来源类型、内容摘要和记录数量。 |
 | 版本 | `GET /versions` | `document` 传文件编号、全称或别名。返回版本、日期和来源链接，按已知生效日期倒序排列。 |
 | 候选证据 | `POST /search` | 传 `mode`、查询词 `query`、候选上限 `top_k` 和可选 `filters`。返回实际请求和按序排列的 `hits`，每条包含排序、证据和命中理由。 |
+| 短查询 | `POST /lookup` | 传 `query` 和可选的 `top_k`、`document_id`、`version_id`。返回识别出的查询范围、候选证据或待选择的法规与版本。 |
 | 原文 | `GET /evidence/{evidence_id}` | 返回与检索命中项相同的证据对象，可直接读取 `original_text`、`locator`、`version.version_id` 和 `version.source_url`。 |
 | 关联条款 | `GET /clauses/{clause_id}/relations` | 按条款编号取一跳关系。`direction` 可选 `outgoing`、`incoming` 或 `both`，默认双向。连线出处从该关系的 `evidence_ids` 回查。 |
 
@@ -189,6 +190,32 @@ print(proof.version.version_id, proof.article_no, proof.original_text)
 
 导入可调用 `SQLiteCatalog(path).import_source(raw_json)`。`KnowledgeBase` 提供 Python 查询入口，团队后端也可挂载 `atc_kb.http.create_app(kb)`。
 
+### 短查询与重号处理
+
+`/lookup` 自接口版本 `1.1.0` 起提供，Python 入口为 `KnowledgeBase.lookup(snapshot_id, LookupRequest(...))`。直接定位条号或按法规名限定关键词时使用它。固定检索模式和显式筛选时使用 `/search`。
+
+**输入**
+
+| 字段 | 约定 |
+| --- | --- |
+| `query` | 非空字符串，最多 2048 字符。支持「民航法第34条」「第31条」「空管规则 区域管制服务」。法规名来自当前快照登记的标题、别名或文件编号。标题和别名可用书名号括起，法规名与关键词用空格或冒号隔开。 |
+| `top_k` | 候选上限。整数 1 至 100，默认 5。 |
+| `document_id`、`version_id` | 可选的文件和版本编号，区分大小写。两个限制及查询中识别出的范围同时生效。 |
+
+**输出**
+
+HTTP 200 返回 `snapshot` 和 `data`。`data.request` 记录输入，`data.scope` 给出本次采用的 `document_id`、`version_id`、规范化 `article_no` 和剩余 `keywords`，未用字段为 `null`。
+
+| `data.status` | 返回与处理方式 |
+| --- | --- |
+| `matched` | `hits` 含 `rank`、`evidence`、`match`。精确条号的匹配依据见 `scope.article_no`，同一版本内的多段证据按编号排序。 |
+| `needs_input` | `hits` 为空，`choices` 列出可选的法规和版本。将选中的 `document_id` 或 `version_id` 连同原查询再提交。只需选法规时，版本字段为 `null`。 |
+| `no_match` | `hits` 和 `choices` 均为空。指定范围内暂无匹配的入库证据。 |
+
+条号统一处理常见的中文条号、半角或全角数字条号，包括「第34条之一」这类带附号的写法。先核对所有符合条件的文件和版本，再应用 `top_k`。带法规名的关键词输入先限定法规范围，再用剩余关键词按结构化检索规则排序。普通关键词也按结构化规则处理。
+
+[1 号 v2 数据的输入输出、10 条实测对照和关联回查](examples/role1_v2/README.md)
+
 ### 两种检索规则和返回状态
 
 - `text` 在条号和原文中做字面匹配。`structured` 还会匹配题名、别名、版本名、对象、条件、例外和已配置的同义词。
@@ -197,7 +224,7 @@ print(proof.version.version_id, proof.article_no, proof.original_text)
 
 | 状态 | 返回 | 调用方怎样处理 |
 | --- | --- | --- |
-| `200` 查询成功，结果为空 | 搜索返回 `data.hits = []`，关联查询返回 `data = []`。 | 5 号可继续补查，或记录当前证据缺口。 |
+| `200` 查询成功，结果为空 | 搜索返回 `data.hits = []`，关联查询返回 `data = []`。短查询查看 `data.status`。 | 5 号可按需选择法规版本、继续补查或记录证据缺口。 |
 | `400` 参数或筛选组合无效 | `invalid_request`，字段诊断见 `error.issues`。 | 按字段诊断修正请求。 |
 | `404` 快照、文件、证据或起点条款不存在 | `snapshot_not_found`、`document_not_found`、`evidence_not_found` 或 `clause_not_found`。 | 核对编号和使用的快照。 |
 | `409` 快照摘要不符或文件名有歧义 | `snapshot_mismatch` 或 `ambiguous_document`。 | 确认快照内容，或从候选中指定文件编号。 |

@@ -2,13 +2,13 @@
 
 import json
 import sqlite3
-from typing import cast
+from typing import TypeVar, cast
 from urllib.parse import parse_qsl
 from wsgiref.types import WSGIApplication, WSGIEnvironment, StartResponse
 
 from pydantic import BaseModel, ValidationError
 
-from .contracts import Direction, KBError, SearchRequest, field_issues
+from .contracts import Direction, KBError, LookupRequest, SearchRequest, field_issues
 from .openapi import MAX_JSON_BYTES, openapi_document
 from .service import KnowledgeBase
 
@@ -41,7 +41,10 @@ def query_params(environ: WSGIEnvironment, allowed: set[str]) -> dict[str, str]:
     return params
 
 
-def read_search(environ: WSGIEnvironment) -> SearchRequest:
+QueryRequest = TypeVar("QueryRequest", SearchRequest, LookupRequest)
+
+
+def read_query(environ: WSGIEnvironment, model: type[QueryRequest]) -> QueryRequest:
     content_type = environ.get("CONTENT_TYPE", "").partition(";")[0].strip().lower()
     if content_type != "application/json":
         raise KBError("unsupported_media_type", "检索请求体需使用 application/json")
@@ -55,7 +58,7 @@ def read_search(environ: WSGIEnvironment) -> SearchRequest:
         raise KBError("request_too_large", f"检索请求体超过 {MAX_JSON_BYTES} 字节")
     data = environ["wsgi.input"].read(size)
     try:
-        return SearchRequest.model_validate_json(data, strict=True)
+        return model.model_validate_json(data, strict=True)
     except ValidationError as error:
         raise KBError("invalid_request", "检索请求字段校验失败", field_issues(error)) from None
 
@@ -77,6 +80,8 @@ def resolve_route(raw_path: str) -> tuple[str, str, str]:
             return "snapshot", snapshot_id, ""
         case ["search"]:
             return "search", snapshot_id, ""
+        case ["lookup"]:
+            return "lookup", snapshot_id, ""
         case ["versions"]:
             return "versions", snapshot_id, ""
         case ["evidence", evidence_id] if evidence_id:
@@ -103,7 +108,9 @@ def process(
 
     query_params(environ, set())
     if route == "search":
-        return kb.search(snapshot_id, read_search(environ), expected_sha256=expected_sha256)
+        return kb.search(snapshot_id, read_query(environ, SearchRequest), expected_sha256=expected_sha256)
+    if route == "lookup":
+        return kb.lookup(snapshot_id, read_query(environ, LookupRequest), expected_sha256=expected_sha256)
     if route == "evidence":
         return kb.evidence(snapshot_id, resource_id, expected_sha256=expected_sha256)
     if route == "snapshot":
@@ -116,7 +123,7 @@ def create_app(kb: KnowledgeBase) -> WSGIApplication:
         headers: list[tuple[str, str]] = []
         try:
             route, snapshot_id, resource_id = resolve_route(environ.get("PATH_INFO", ""))
-            method = "POST" if route == "search" else "GET"
+            method = "POST" if route in {"search", "lookup"} else "GET"
             if environ.get("REQUEST_METHOD") != method:
                 headers.append(("Allow", method))
                 raise KBError("method_not_allowed", f"此接口支持 {method}")

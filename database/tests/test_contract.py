@@ -12,7 +12,7 @@ from urllib.request import Request, urlopen
 from wsgiref.simple_server import WSGIRequestHandler, make_server
 from wsgiref.validate import validator
 
-from atc_kb import KBError, KnowledgeBase, SQLiteCatalog, SearchFilters, SearchRequest, validate_source
+from atc_kb import KBError, KnowledgeBase, LookupRequest, SQLiteCatalog, SearchFilters, SearchRequest, validate_source
 from atc_kb.http import create_app
 from atc_kb.openapi import DIGEST_HEADER, openapi_document, source_bundle_schema
 from atc_kb.store import insert_bundle
@@ -78,6 +78,25 @@ class ContractTest(unittest.TestCase):
         self.assertEqual([item.evidence.evidence_id for item in candidates], ["atm-v1-a4"])
         self.assertEqual(self.kb.relations(self.id, "cl-law-v2-a2").data, ())
 
+    def test_lookup_keeps_version_choices_before_limiting_hits(self):
+        query = "《民航法》第２条"
+        choice = self.kb.lookup(self.id, LookupRequest(query=query, top_k=1)).data
+        self.assertEqual(choice.status, "needs_input")
+        self.assertEqual(choice.scope.article_no, "第二条")
+        self.assertEqual(choice.hits, ())
+        self.assertEqual([row.version_id for row in choice.choices], ["sim-law-v1", "sim-law-v2"])
+        for version, expected in [("sim-law-v1", "law-v1-a2"), ("sim-law-v2", "law-v2-a2")]:
+            selected = self.kb.lookup(self.id, LookupRequest(query=query, version_id=version)).data
+            self.assertEqual(selected.status, "matched")
+            self.assertEqual(selected.scope.version_id, version)
+            self.assertEqual(selected.choices, ())
+            hit, = selected.hits
+            self.assertEqual(hit.evidence, self.kb.evidence(self.id, expected).data)
+
+        for request in [LookupRequest(query="未知法规 第二条"), LookupRequest(query=query, document_id="sim-atm")]:
+            missing = self.kb.lookup(self.id, request).data
+            self.assertEqual((missing.status, missing.choices, missing.hits), ("no_match", (), ()))
+
     def test_snapshot_binding_and_idempotence(self):
         data = json.loads(FIXTURE)
         self.assertEqual(self.catalog.import_source(json.dumps(data, sort_keys=True)), self.snapshot)
@@ -138,6 +157,13 @@ class ContractTest(unittest.TestCase):
         problem = self.assert_error("ambiguous_document", self.kb.versions, "alias-check", "民航法")
         self.assertEqual([issue.message for issue in problem.issues], ["sim-atm", "sim-law"])
         self.assertEqual(len(self.kb.versions("alias-check", "sim-law").data), 2)
+        ambiguous = self.kb.lookup("alias-check", LookupRequest(query="民航法 施行")).data
+        self.assertEqual(ambiguous.status, "needs_input")
+        self.assertEqual([choice.document_id for choice in ambiguous.choices], ["sim-atm", "sim-law"])
+        scoped = self.kb.lookup("alias-check", LookupRequest(query="民航法 施行", document_id="sim-law")).data
+        self.assertEqual(scoped.status, "matched")
+        self.assertEqual(scoped.scope.keywords, "施行")
+        self.assertEqual([row.evidence.evidence_id for row in scoped.hits], ["law-v1-a2", "law-v2-a2"])
 
     def test_exported_schemas_match_runtime_models(self):
         api = openapi_document()
@@ -188,6 +214,17 @@ class ContractTest(unittest.TestCase):
                 response = call(base + "/search", body=args)
                 self.assertEqual(response, self.kb.search(self.id, SearchRequest(**args)).model_dump(mode="json"))
                 self.assertEqual(call(base + "/evidence/atm-v1-a3")["data"], response["data"]["hits"][0]["evidence"])
+                short_query = {"query": "民航法第2条", "top_k": 1}
+                short_result = call(base + "/lookup", body=short_query)
+                self.assertEqual(short_result, self.kb.lookup(self.id, LookupRequest(**short_query)).model_dump(mode="json"))
+                self.assertEqual(short_result["data"]["status"], "needs_input")
+                pinned_request = {**short_query, "version_id": "sim-law-v2"}
+                selected = call(base + "/lookup", body=pinned_request)["data"]
+                self.assertEqual(selected["hits"][0]["evidence"], call(base + "/evidence/law-v2-a2")["data"])
+                self.assertEqual(call(base + "/lookup", body={"query": " "}, expected=400)["error"]["code"],
+                                 "invalid_request")
+                self.assertEqual(call(base + "/lookup", body=short_query, sha="0" * 64, expected=409)["error"]["code"],
+                                 "snapshot_mismatch")
                 versions = call(base + "/versions?" + urlencode({"document": "民航法"}))["data"]
                 self.assertEqual([row["version_id"] for row in versions], ["sim-law-v2", "sim-law-v1"])
                 linked, = call(base + "/clauses/cl-atm-v1-a3/relations?direction=outgoing")["data"]

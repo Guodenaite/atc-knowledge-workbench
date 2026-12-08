@@ -5,10 +5,12 @@ from typing import Protocol, TypeVar
 from pydantic import TypeAdapter, ValidationError
 
 from .contracts import (
-    Direction, Document, Evidence, EvidenceResponse, FieldIssue, Hit, Identifier, KBError, Match, Relation,
-    RelationsResponse, SearchFilters, SearchRequest, SearchResponse, SearchResult, Sha256, Snapshot, Synonym,
-    Text, Version, VersionsResponse, field_issues, normalize,
+    Direction, Document, Evidence, EvidenceResponse, FieldIssue, Hit, Identifier, KBError, LookupChoice,
+    LookupRequest, LookupResponse, LookupResult, LookupScope, Match, Relation, RelationsResponse, SearchFilters,
+    SearchRequest, SearchResponse, SearchResult, Sha256, Snapshot, Synonym, Text, Version, VersionsResponse,
+    field_issues, normalize,
 )
+from .lookup import interpret_query, normalize_article
 
 
 class ReadStore(Protocol):
@@ -58,6 +60,28 @@ def match_evidence(
         if expansion in body or expansion in metadata
     )
     return Match(text_terms=text_terms, metadata_terms=metadata_terms, synonyms=expansions)
+
+
+def query_terms(query: str | None) -> tuple[str, ...]:
+    return tuple(dict.fromkeys(normalize(query or "").split()))
+
+
+def rank_hits(
+    candidates: tuple[Evidence, ...], terms: tuple[str, ...], structured: bool,
+    synonyms: dict[str, list[str]], top_k: int,
+) -> tuple[Hit, ...]:
+    ranked = []
+    for record in candidates:
+        match = match_evidence(record, terms, structured, synonyms)
+        covered = set(match.text_terms) | set(match.metadata_terms) | {synonym.term for synonym in match.synonyms}
+        if covered or not terms:
+            rank_key = (-len(covered), -len(match.text_terms), record.evidence_id)
+            ranked.append((rank_key, record, match))
+    ranked.sort(key=lambda row: row[0])
+    return tuple(
+        Hit(rank=rank, evidence=record, match=match)
+        for rank, (_, record, match) in enumerate(ranked[:top_k], start=1)
+    )
 
 
 class KnowledgeBase:
@@ -118,7 +142,7 @@ class KnowledgeBase:
     ) -> SearchResponse:
         snapshot = self.snapshot(snapshot_id, expected_sha256=expected_sha256)
         structured = request.mode == "structured"
-        terms = tuple(dict.fromkeys(normalize(request.query or "").split()))
+        terms = query_terms(request.query)
         synonyms = self.store.synonyms(snapshot_id) if structured and terms else {}
 
         candidates = self.store.candidates(snapshot_id, request.filters)
@@ -129,16 +153,63 @@ class KnowledgeBase:
             neighbors.discard(anchor)
             candidates = tuple(row for row in candidates if row.clause_id in neighbors)
 
-        ranked = []
-        for record in candidates:
-            match = match_evidence(record, terms, structured, synonyms)
-            covered = set(match.text_terms) | set(match.metadata_terms) | {synonym.term for synonym in match.synonyms}
-            if covered or not terms:
-                rank_key = (-len(covered), -len(match.text_terms), record.evidence_id)
-                ranked.append((rank_key, record, match))
-        ranked.sort(key=lambda row: row[0])
-        hits = tuple(
-            Hit(rank=rank, evidence=record, match=match)
-            for rank, (_, record, match) in enumerate(ranked[:request.top_k], start=1)
-        )
+        hits = rank_hits(candidates, terms, structured, synonyms, request.top_k)
         return SearchResponse(snapshot=snapshot, data=SearchResult(request=request, hits=hits))
+
+    def lookup(
+        self, snapshot_id: str, request: LookupRequest, *, expected_sha256: str | None = None,
+    ) -> LookupResponse:
+        snapshot = self.snapshot(snapshot_id, expected_sha256=expected_sha256)
+        article_no, keywords, named = interpret_query(request.query, self.store.documents(snapshot_id))
+        scope = LookupScope(
+            document_id=request.document_id, version_id=request.version_id, article_no=article_no, keywords=keywords,
+        )
+
+        def response(choices: tuple[LookupChoice, ...] = (), hits: tuple[Hit, ...] = ()) -> LookupResponse:
+            if choices:
+                status = "needs_input"
+            elif hits:
+                status = "matched"
+            else:
+                status = "no_match"
+            data = LookupResult(request=request, scope=scope, status=status, choices=choices, hits=hits)
+            return LookupResponse(snapshot=snapshot, data=data)
+
+        named_ids = None
+        if named is not None:
+            named_ids = {doc.document_id for doc in named if request.document_id in (None, doc.document_id)}
+            if not named_ids:
+                return response()
+            if len(named_ids) == 1:
+                scope = scope.model_copy(update={"document_id": next(iter(named_ids))})
+
+        filters = SearchFilters(document_id=scope.document_id, version_id=scope.version_id)
+        candidates = self.store.candidates(snapshot_id, filters)
+        if named_ids is not None and len(named_ids) > 1:
+            candidates = tuple(row for row in candidates if row.document.document_id in named_ids)
+        if article_no is not None:
+            candidates = tuple(row for row in candidates if normalize_article(row.article_no) == article_no)
+
+        if article_no is not None or (named_ids is not None and len(named_ids) > 1):
+            # Decide the scope with all eligible records before applying top_k.
+            choices = {
+                (row.document.document_id, row.version.version_id if article_no else None): row
+                for row in candidates
+            }
+            if len(choices) > 1:
+                return response(choices=tuple(
+                    LookupChoice(
+                        document_id=document_id, document_title=record.document.title,
+                        version_id=version_id, version_label=record.version.version_label if version_id else None,
+                    )
+                    for (document_id, version_id), record in sorted(choices.items())
+                ))
+            if choices:
+                (document_id, version_id), = choices
+                scope = scope.model_copy(update={
+                    "document_id": document_id, "version_id": version_id or scope.version_id,
+                })
+
+        terms = query_terms(keywords)
+        synonyms = self.store.synonyms(snapshot_id) if terms else {}
+        return response(hits=rank_hits(candidates, terms, True, synonyms, request.top_k))

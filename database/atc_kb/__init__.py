@@ -2,14 +2,14 @@
 
 from .bundle import validate_source
 from .contracts import (
-    Direction, Evidence, EvidenceResponse, KBError, Relation, RelationsResponse, SearchFilters,
-    SearchRequest, SearchResponse, Snapshot, SourceBundle, Version, VersionsResponse,
+    Direction, Evidence, EvidenceResponse, KBError, LookupRequest, LookupResponse, Relation, RelationsResponse,
+    SearchFilters, SearchRequest, SearchResponse, Snapshot, SourceBundle, Version, VersionsResponse,
 )
 from .service import KnowledgeBase
 from .store import SQLiteCatalog
 
 __all__ = [
-    "Direction", "Evidence", "EvidenceResponse", "KBError", "KnowledgeBase", "Relation", "RelationsResponse",
-    "SQLiteCatalog", "SearchFilters", "SearchRequest", "SearchResponse", "Snapshot", "SourceBundle",
+    "Direction", "Evidence", "EvidenceResponse", "KBError", "KnowledgeBase", "LookupRequest", "LookupResponse",
+    "Relation", "RelationsResponse", "SQLiteCatalog", "SearchFilters", "SearchRequest", "SearchResponse", "Snapshot", "SourceBundle",
     "Version", "VersionsResponse", "validate_source",
 ]

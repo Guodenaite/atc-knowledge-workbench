@@ -30,6 +30,7 @@ Sha256 = Annotated[str, Field(pattern=r"^[a-f0-9]{64}$")]
 Text = Annotated[str, Field(min_length=1, pattern=r"\S"), AfterValidator(nonblank)]
 SourceUrl = Annotated[Text, Field(json_schema_extra={"format": "uri"}), AfterValidator(source_url)]
 QueryText = Annotated[Text, Field(max_length=2048)]
+SearchLimit = Annotated[int, Field(ge=1, le=100, strict=True)]
 SearchMode = Literal["text", "structured"]
 DatasetKind = Literal["sample", "official"]
 Direction = Literal["outgoing", "incoming", "both"]
@@ -204,7 +205,7 @@ class SearchFilters(ContractModel):
 class SearchRequest(ContractModel):
     mode: SearchMode
     query: QueryText | None = None
-    top_k: Annotated[int, Field(ge=1, le=100, strict=True)] = 5
+    top_k: SearchLimit = 5
     filters: SearchFilters = Field(default_factory=SearchFilters)
 
     @model_validator(mode="after")
@@ -234,6 +235,35 @@ class SearchResult(ContractModel):
     hits: tuple[Hit, ...]
 
 
+class LookupRequest(ContractModel):
+    query: QueryText
+    top_k: SearchLimit = 5
+    document_id: Identifier | None = None
+    version_id: Identifier | None = None
+
+
+class LookupScope(ContractModel):
+    document_id: Identifier | None = None
+    version_id: Identifier | None = None
+    article_no: Text | None = None
+    keywords: Text | None = None
+
+
+class LookupChoice(ContractModel):
+    document_id: Identifier
+    document_title: Text
+    version_id: Identifier | None = None
+    version_label: Text | None = None
+
+
+class LookupResult(ContractModel):
+    request: LookupRequest
+    scope: LookupScope
+    status: Literal["matched", "needs_input", "no_match"]
+    choices: tuple[LookupChoice, ...]
+    hits: tuple[Hit, ...]
+
+
 T = TypeVar("T")
 
 
@@ -243,6 +273,7 @@ class Result(ContractModel, Generic[T]):
 
 
 SearchResponse = Result[SearchResult]
+LookupResponse = Result[LookupResult]
 VersionsResponse = Result[tuple[Version, ...]]
 EvidenceResponse = Result[Evidence]
 RelationsResponse = Result[tuple[Relation, ...]]
