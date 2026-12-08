@@ -1,0 +1,86 @@
+{
+  "evidence": [
+    {
+      "evidence_id": "KGZ-2022-004-001",
+      "article_no": "第四条",
+      "original_text": "空中交通管理的目的是有效地维护和促进空中交通安全，维护空中交通秩序，保障空中交通顺畅。空中交通管理包括空中交通服务、空中交通流量管理和空域管理。",
+      "locator": {
+        "page": null,
+        "paragraph": "第一章 总  则 第四条"
+      },
+      "version": {
+        "version_id": "KGZ-2022",
+        "document_id": "KGZ",
+        "version_label": "交通运输部令2022年第36号（修正）",
+        "issuer": "交通运输部",
+        "published_on": "2022-11-03",
+        "effective_on": "2023-01-01",
+        "checked_on": null,
+        "source_url": "https://xxgk.mot.gov.cn/2020/gz/202303/t20230329_3783866.html"
+      },
+      "document": {
+        "document_id": "KGZ",
+        "title": "《民用航空空中交通管理规则》（2017年公布，2022年修正）",
+        "aliases": [
+          "民用航空空中交通管理规则",
+          "空管规则"
+        ]
+      }
+    },
+    {
+      "evidence_id": "KGZ-2022-005-001",
+      "article_no": "第五条",
+      "original_text": "空中交通服务包括空中交通管制服务、飞行情报服务和告警服务。\n空中交通管制服务的目的是防止航空器与航空器相撞及在机动区内航空器与障碍物相撞，维护和加快空中交通的有序流动。\n飞行情报服务的目的是向飞行中的航空器提供有助于安全和有效地实施飞行的建议和情报。\n告警服务的目的是向有关组织发出需要搜寻援救航空器的通知，并根据需要协助该组织或者协调该项工作的进行。",
+      "locator": {
+        "page": null,
+        "paragraph": "第一章 总  则 第五条"
+      },
+      "version": {
+        "version_id": "KGZ-2022",
+        "document_id": "KGZ",
+        "version_label": "交通运输部令2022年第36号（修正）",
+        "issuer": "交通运输部",
+        "published_on": "2022-11-03",
+        "effective_on": "2023-01-01",
+        "checked_on": null,
+        "source_url": "https://xxgk.mot.gov.cn/2020/gz/202303/t20230329_3783866.html"
+      },
+      "document": {
+        "document_id": "KGZ",
+        "title": "《民用航空空中交通管理规则》（2017年公布，2022年修正）",
+        "aliases": [
+          "民用航空空中交通管理规则",
+          "空管规则"
+        ]
+      }
+    },
+    {
+      "evidence_id": "KGZ-2022-006-001",
+      "article_no": "第六条",
+      "original_text": "空中交通管制服务包括机场管制服务、进近管制服务和区域管制服务。\n机场管制服务是向在机场机动区内运行的航空器以及在机场附近飞行且接受进近和区域管制以外的航空器提供的空中交通管制服务。\n进近管制服务是向进场或者离场飞行阶段接受管制的航空器提供的空中交通管制服务。\n区域管制服务是向接受机场和进近管制服务以外的航空器提供的空中交通管制服务。",
+      "locator": {
+        "page": null,
+        "paragraph": "第一章 总  则 第六条"
+      },
+      "version": {
+        "version_id": "KGZ-2022",
+        "document_id": "KGZ",
+        "version_label": "交通运输部令2022年第36号（修正）",
+        "issuer": "交通运输部",
+        "published_on": "2022-11-03",
+        "effective_on": "2023-01-01",
+        "checked_on": null,
+        "source_url": "https://xxgk.mot.gov.cn/2020/gz/202303/t20230329_3783866.html"
+      },
+      "document": {
+        "document_id": "KGZ",
+        "title": "《民用航空空中交通管理规则》（2017年公布，2022年修正）",
+        "aliases": [
+          "民用航空空中交通管理规则",
+          "空管规则"
+        ]
+      }
+    }
+  ],
+  "snapshot_id": "atc-role1-full-20261208-v2"
+}

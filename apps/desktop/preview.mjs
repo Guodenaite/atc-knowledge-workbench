@@ -3,6 +3,9 @@ import { readFile } from "node:fs/promises";
 
 const routes = new Map([
   ["/", ["./index.html", "text/html"]],
+  ["/reader.css", ["./reader.css", "text/css"]],
+  ["/assets/tower-at-dawn.webp", ["./assets/tower-at-dawn.webp", "image/webp"]],
+  ["/extracts.json", ["./extracts.json", "application/json"]],
   ["/ui.js", ["./ui.js", "text/javascript"]],
   ["/session.json", ["../../contracts/session.example.json", "application/json"]],
 ]);
@@ -14,7 +17,7 @@ const server = http.createServer(async (req, res) => {
   }
   try {
     const body = await readFile(new URL(item[0], import.meta.url));
-    res.writeHead(200, {"Content-Type": item[1] + "; charset=utf-8", "Cache-Control":"no-store"}).end(body);
+    res.writeHead(200, {"Content-Type": item[1].startsWith("image/") ? item[1] : item[1] + "; charset=utf-8", "Cache-Control":"no-store"}).end(body);
   } catch {
     res.writeHead(500).end("Preview resource unavailable");
   }

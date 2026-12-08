@@ -1,9 +1,20 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>空管知识工作台</title>
-<style>
-*{box-sizing:border-box}body{margin:0;background:#f2f5f3;color:#193a42;font:16px/1.65 "Inter","Microsoft YaHei",sans-serif}header{background:#183c42;color:#fff;padding:18px 4vw;display:flex;align-items:baseline;gap:22px;flex-wrap:wrap}header strong{font-size:24px}header span{color:#c0ded2}main{max-width:1380px;margin:24px auto;padding:0 3vw;display:grid;grid-template-columns:minmax(150px,.75fr) minmax(310px,2fr) minmax(220px,1.15fr);gap:16px;align-items:start}section,aside{background:white;border:1px solid #ccd9d3;border-radius:8px;padding:18px}h2{font-size:18px;margin:0 0 12px}h3{font-size:16px;margin:14px 0 4px}p{margin:6px 0 12px}button{font:inherit;color:#fff;background:#096653;border:0;border-radius:5px;padding:7px 12px;cursor:pointer}button:disabled{opacity:.55}button:focus-visible{outline:3px solid #c68728}#answers article{border-top:1px solid #d3dfda;margin-top:14px}#passage{border-left:3px solid #579881;padding-left:12px}ol{padding-left:20px}@media(max-width:760px){main{grid-template-columns:1fr}}
-</style></head><body><header><strong>空管知识工作台</strong><span>6 号桌面原型 · 模拟数据</span></header><main>
-<aside><h2>会话</h2><p id="history">尚无运行记录</p></aside>
-<section><h2>问答</h2><p id="question">正在载入会话样例…</p><button id="run" disabled>运行示例</button><p id="model" aria-live="polite"></p><div id="answers"></div></section>
-<aside><h2>查证记录</h2><ol id="events"></ol><h3>原文依据</h3><div id="passage" aria-live="polite">运行后可点击回答下方的证据。</div></aside>
-</main><script type="module" src="/ui.js"></script></body></html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f6f3ec"><title>引文阅读台 · 空管知识工作台</title>
+<link rel="stylesheet" href="/reader.css">
+</head>
+<body>
+<header class="mast"><div class="wordmark"><i aria-hidden="true"></i>空管知识工作台</div><nav aria-label="工作台导航"><a href="#reading">法规阅读</a><button id="open-lab" type="button">联调会话 <span aria-hidden="true">↗</span></button></nav></header>
+<main>
+<div class="cover"><img src="/assets/tower-at-dawn.webp" alt="晨光中，客机从机场塔台旁的天空飞过。航空场景插图。" fetchpriority="high"><div class="cover-copy"><p lang="en">AIR TRAFFIC READER</p><h1>引文阅读台</h1><div class="cover-deck">空中交通管理规则 <span>/</span> 总则选读</div></div></div>
+<div class="spread" id="reading"><aside class="contents"><h2><span>阅读目录</span><span aria-hidden="true">↓</span></h2>
+<button data-issue="services" aria-current="page">服务与管制 <small>第五、六条</small></button>
+<button data-issue="management">空管的职责范围 <small>第四条</small></button>
+</aside>
+<section class="reader" aria-labelledby="reader-title"><div class="rubric"><span class="redline"></span><span id="section-name">法规选读</span></div><h2 id="reader-title">空中交通服务，<br>如何区分？</h2>
+<p class="byline" id="reader-meta">《民用航空空中交通管理规则》</p><div id="answers" aria-live="polite"></div>
+</section></div></main>
+<dialog id="lab"><div class="lab-inner"><button class="close" aria-label="关闭联调会话" autofocus>×</button><p class="rubric">开发联调</p><h2>会话样例</h2><p id="question">正在加载…</p><button type="button" id="run" disabled>运行示例</button><p id="model" aria-live="polite"></p><div id="lab-answers"></div><details><summary>会话与查证记录</summary><p id="history">尚无运行记录</p><ol id="events"></ol></details></div></dialog>
+<script type="module" src="/ui.js"></script></body></html>
