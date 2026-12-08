@@ -77,6 +77,8 @@ class ContractTest(unittest.TestCase):
         )).data.hits
         self.assertEqual([item.evidence.evidence_id for item in candidates], ["atm-v1-a4"])
         self.assertEqual(self.kb.relations(self.id, "cl-law-v2-a2").data, ())
+        missing = SearchRequest(mode="structured", filters=SearchFilters(related_to_clause_id="missing"))
+        self.assert_error("clause_not_found", self.kb.search, self.id, missing)
 
     def test_lookup_keeps_version_choices_before_limiting_hits(self):
         query = "《民航法》第２条"
@@ -96,6 +98,24 @@ class ContractTest(unittest.TestCase):
         for request in [LookupRequest(query="未知法规 第二条"), LookupRequest(query=query, document_id="sim-atm")]:
             missing = self.kb.lookup(self.id, request).data
             self.assertEqual((missing.status, missing.choices, missing.hits), ("no_match", (), ()))
+
+    def test_parallel_lookups_use_a_read_connection_per_request(self):
+        def lookup(version):
+            request = LookupRequest(query="民航法第2条", version_id=version)
+            hit, = self.kb.lookup(self.id, request).data.hits
+            return hit.evidence.evidence_id
+
+        with patch.object(sqlite3, "connect", wraps=sqlite3.connect) as connect:
+            self.assertEqual(lookup("sim-law-v1"), "law-v1-a2")
+            self.assertEqual(connect.call_count, 1)
+
+        versions = ["sim-law-v1", "sim-law-v2"] * 4
+        with ThreadPoolExecutor(max_workers=4) as peers:
+            self.assertEqual(list(peers.map(lookup, versions)), ["law-v1-a2", "law-v2-a2"] * 4)
+
+        self.assert_error("snapshot_mismatch", self.kb.lookup, self.id, LookupRequest(query="民航法第2条"),
+                          expected_sha256="0" * 64)
+        self.assertEqual(lookup("sim-law-v2"), "law-v2-a2")
 
     def test_snapshot_binding_and_idempotence(self):
         data = json.loads(FIXTURE)
