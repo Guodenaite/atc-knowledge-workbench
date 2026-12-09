@@ -34,11 +34,62 @@ $env:ATC_VLLM_API_KEY  = "..."      # 实验室服务器 vLLM 启动时设置的
 
 需要长期保存时用 `setx 变量名 "值"`，重新打开窗口后生效。
 
-服务器上的两个 14B 选项需要先打通 SSH 隧道，把服务器的 8000 端口映射到本机：
+服务器上的两个 14B 选项还需要先打通 SSH 隧道，见下一节。
+
+## 连接实验室模型
+
+`qwen3-14b`（原版）与 `qwen3-14b-atc-sft`（空管微调版）由 4 号在实验室服务器上用同一个 vLLM 服务提供，只监听服务器本机 `127.0.0.1:8000`。组员经 SSH 隧道把它映射到自己电脑的 8000 端口，网关照常访问 `127.0.0.1:8000`。日常联调用 `mock` 即可，需要真实模型时再按下面申请。
+
+服务器地址、端口和 vLLM 密钥由 4 号私下发送，不写进仓库，也不发群。组员使用专用账号 `atcguest`。该账号只能转发服务器的 8000 端口，不能登录或执行命令。
+
+**第一次使用（每人一次）**
+
+1. 生成自己的钥匙，把公钥发给 4 号：
+
+   ```powershell
+   ssh-keygen -t ed25519 -f $HOME\.ssh\atc_lab -C "你的编号"
+   type $HOME\.ssh\atc_lab.pub
+   ```
+
+   发送的是 `type` 打印的那一行，以 `ssh-ed25519` 开头。同目录下不带 `.pub` 的 `atc_lab` 是私钥，不发给任何人。
+
+2. 收到 4 号私发的 vLLM 密钥后，存入本机环境变量，然后重开 PowerShell：
+
+   ```powershell
+   setx ATC_VLLM_API_KEY "4 号私发的密钥"
+   ```
+
+**每次使用**
+
+先开隧道。该窗口执行后没有任何输出，保持打开：
 
 ```powershell
-ssh -N -L 8000:localhost:8000 root@<SSH 地址> -p <SSH 端口>
+ssh -N -L 8000:127.0.0.1:8000 -i $HOME\.ssh\atc_lab atcguest@<SSH 地址> -p <SSH 端口>
 ```
+
+在另一个窗口确认，并分别调用两个模型：
+
+```powershell
+python -B -m atc_models models
+python -B -m atc_models chat --model qwen3-14b "空中交通服务分哪几类？"
+python -B -m atc_models chat --model qwen3-14b-atc-sft "空中交通服务分哪几类？"
+```
+
+预期两个 14B 选项为 `available`，两条调用都返回回答。
+
+**排查**
+
+| 现象 | 原因与处理 |
+|---|---|
+| 两个 14B 均为 `unreachable`，或调用返回 `unavailable` | 隧道没开或已断开（窗口关闭、电脑休眠），重新执行隧道命令；隧道正常时，向 4 号确认服务是否在线 |
+| 两个 14B 均为 `missing_key` | 本机没有 `ATC_VLLM_API_KEY`，或设置后没有重开 PowerShell |
+| 隧道报 `Address already in use` | 本机 8000 端口被占用，用 `netstat -ano \| findstr :8000` 找到并关闭占用程序 |
+| 隧道报 `Permission denied (publickey)` | 4 号尚未加入你的公钥，或 `-i` 指向的不是 `atc_lab` 私钥 |
+| 调用返回 `upstream_error` | 服务器上的 vLLM 出错，把调用编号和时间发给 4 号 |
+
+实验室服务器不保证随时在线：4 号训练时推理服务会停止，容器重启后 SSH 端口可能变化。模型在线时段在群里约定。
+
+服务器的启动与维护方法见[训练说明](training/README.md#启动推理服务)。
 
 ## 接口
 
