@@ -1,0 +1,54 @@
+{
+  "model": "Qwen3-14B+atc-sft-v1.1-r16",
+  "base_model": "/root/atc/models/Qwen3-14B",
+  "adapter": "/root/atc/outputs/atc-sft-v1.1-r16/adapter",
+  "decoding": {
+    "do_sample": false,
+    "max_new_tokens": 1024,
+    "enable_thinking": false
+  },
+  "data": {
+    "files": {
+      "data/samples/data/dev.messages.jsonl": "b542dd732c015ae20869f04249af8c329633b9b2acb9f39e1ac3c433a3d149f1",
+      "data/samples/data/dev.jsonl": "f3fd2235372fea26664e489778533097c55eecf29e33a178c79e651826e92b78"
+    },
+    "dataset_version": "atc-sft-v1.1",
+    "snapshot_id": "atc-role1-full-20261208-v2",
+    "content_sha256": "af04ad5163657a68f3031997f2c7f0382be049ccf0d103ddfd635be6b0216e76",
+    "by_split": {
+      "train": 101,
+      "dev": 25
+    }
+  },
+  "git_commit": null,
+  "environment": {
+    "python": "3.12.16",
+    "torch": "2.15.0+cu132",
+    "transformers": "5.17.0",
+    "peft": "0.18.1",
+    "cuda": "13.2",
+    "gpu": "NVIDIA GeForce RTX 4090"
+  },
+  "duration_seconds": 122,
+  "count": 25,
+  "cited_outside_provided": 0,
+  "think_leaked": 0,
+  "mean_gold_recall": 1.0,
+  "by_expected_action": {
+    "answer": {
+      "count": 12,
+      "with_question_mark": 12,
+      "no_citation": 0
+    },
+    "answer_with_gap": {
+      "count": 1,
+      "with_question_mark": 1,
+      "no_citation": 0
+    },
+    "ask_user": {
+      "count": 12,
+      "with_question_mark": 12,
+      "no_citation": 5
+    }
+  }
+}
