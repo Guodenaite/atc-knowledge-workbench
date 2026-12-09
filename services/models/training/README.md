@@ -73,10 +73,13 @@ python eval_dev.py --base-model $BASE --adapter $OUT/atc-sft-v1.0-r16/adapter --
 
 ```bash
 tmux new -s atc                       # 已有会话则 tmux attach -t atc
-conda activate /private/atc_kb/envs/serve
+conda activate /root/atc/env-serve
 export ATC_VLLM_API_KEY=<自定一串密钥>   # 可用 openssl rand -hex 16 生成，组员网关用同一个值
-bash serve_vllm.sh $BASE $OUT/atc-sft-v1.0-r16/adapter
+EXTRA_LORA="qwen3-14b-atc-sft-v1.0=$OUT/atc-sft-v1.0-r16/adapter" \
+  bash serve_vllm.sh $BASE $OUT/atc-sft-v1.1-r16/adapter 2>&1 | tee /root/atc/vllm.log
 ```
+
+`qwen3-14b-atc-sft` 指向当前版本 v1.1，网关菜单不变。`EXTRA_LORA` 另挂旧版 `qwen3-14b-atc-sft-v1.0`，供 7 号按名称对比；只需当前版本时省略这一行。
 
 首次启动需 3–5 分钟，含加载权重、编译和预热。出现 `Application startup complete.` 后按 `Ctrl+B` 再按 `D` 离开会话。在服务器上确认：
 
@@ -84,9 +87,26 @@ bash serve_vllm.sh $BASE $OUT/atc-sft-v1.0-r16/adapter
 curl -s http://127.0.0.1:8000/v1/models -H "Authorization: Bearer $ATC_VLLM_API_KEY"
 ```
 
-返回中应同时有 `qwen3-14b`，以及 `parent` 为它的 `qwen3-14b-atc-sft`。服务只监听服务器本机 `127.0.0.1:8000`，组员连接方法见[网关说明](../README.md#连接实验室模型)。
+返回中应有 `qwen3-14b`，以及 `parent` 为它的 `qwen3-14b-atc-sft` 和 `qwen3-14b-atc-sft-v1.0`。服务只监听服务器本机 `127.0.0.1:8000`，组员连接方法见[网关说明](../README.md#连接实验室模型)。
 
-`serve_vllm.sh` 用 `--kv-cache-memory` 把 KV 缓存固定为 8 GiB，约 5 万 token，同时最多处理 16 个请求，不设 `--gpu-memory-utilization`。vLLM 0.34 会把上限内的剩余显存全部扩给 KV 缓存。在 HAMi 虚拟化的 48GB 卡上，设 0.85、0.92 或不设上限时，第一次生成都会报 `CUDA out of memory ... 0 bytes allowed`，引擎随即退出，网关依次收到 `upstream_error` 和 `unavailable`。不要设 `PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True`：HAMi 不支持这种分配方式，vLLM 初始化时就会报 `CUDA_ERROR_INVALID_VALUE`。启动时可追加 `2>&1 | tee /private/atc_kb/vllm.log` 保存日志。
+`serve_vllm.sh` 用 `--kv-cache-memory` 把 KV 缓存固定为 8 GiB，约 5 万 token，同时最多处理 16 个请求，不设 `--gpu-memory-utilization`。vLLM 0.34 会把上限内的剩余显存全部扩给 KV 缓存。在 HAMi 虚拟化的 48GB 卡上，设 0.85、0.92 或不设上限时，第一次生成都会报 `CUDA out of memory ... 0 bytes allowed`，引擎随即退出，网关依次收到 `upstream_error` 和 `unavailable`。不要设 `PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True`：HAMi 不支持这种分配方式，vLLM 初始化时就会报 `CUDA_ERROR_INVALID_VALUE`。采样默认不用 FlashInfer（`VLLM_USE_FLASHINFER_SAMPLER=0`）：它首次运行要用 `ninja` 现场编译算子，在新建的环境中编译失败，引擎随即退出。
+
+### 网络盘卡顿时改用本地盘
+
+2026-12-09 服务器 `/private` 读大文件正常（约 450MB/s），但列目录、打开文件每次要等数秒到数十秒。从 `/private/atc_kb/envs` 启动的训练进程卡在导入 Python 库上，85 分钟未加载模型。改为把环境、模型、代码和输出都放在本地盘 `/root/atc`：
+
+```bash
+mkdir -p /root/atc/models /root/atc/outputs /root/atc/repo
+rsync -ah --info=progress2 /private/atc_kb/models/Qwen3-14B/ /root/atc/models/Qwen3-14B/   # 约 1 分钟
+cp -r /private/atc_kb/repo/services /private/atc_kb/repo/data /root/atc/repo/
+conda create -y -p /root/atc/env-train python=3.12 && conda activate /root/atc/env-train
+pip install torch==2.15.0 "transformers==5.17.*" peft==0.18.1 accelerate -i https://mirror.sjtu.edu.cn/pypi/web/simple
+conda create -y -p /root/atc/env-serve python=3.12 && conda activate /root/atc/env-serve
+pip install vllm==0.34.0 -i https://mirror.sjtu.edu.cn/pypi/web/simple
+BASE=/root/atc/models/Qwen3-14B; OUT=/root/atc/outputs
+```
+
+本地盘在容器重建后清空，训练与评测结果需复制回 `/private/atc_kb/outputs/` 存档。
 
 ### 给组员开隧道权限
 
