@@ -1,39 +1,59 @@
 {
-  "dataset_version": "atc-sft-v1.0",
+  "dataset_version": "atc-sft-v1.1",
   "snapshot_id": "atc-role1-full-20261208-v2",
   "snapshot_content_sha256": "df61668446d783f29ab6764ef5ad27e14919d874c62879d2659023b2ab70a95a",
   "built_from": "tools/sample_defs.py",
-  "total": 86,
+  "total": 126,
   "by_split": {
-    "train": 61,
+    "train": 101,
     "dev": 25
   },
+  "by_action": {
+    "answer": 74,
+    "answer_with_gap": 5,
+    "state_insufficient": 25,
+    "ask_user": 22
+  },
   "by_type": {
-    "single": 18,
-    "cross_clause": 17,
-    "condition_exception": 15,
-    "version": 12,
-    "missing_condition": 12,
-    "out_of_scope": 12
+    "single": 28,
+    "cross_clause": 25,
+    "condition_exception": 19,
+    "version": 18,
+    "missing_condition": 22,
+    "out_of_scope": 14
   },
   "by_group": {
-    "g-aircraft": 7,
-    "g-service": 3,
-    "g-atm": 4,
+    "g-aircraft": 9,
+    "g-service": 4,
+    "g-atm": 5,
     "g-person": 3,
-    "g-airport": 7,
+    "g-airport": 12,
     "g-separation": 3,
     "g-emergency": 4,
-    "g-duty": 4,
-    "g-flight": 9,
-    "g-airspace": 6,
-    "g-version": 9,
+    "g-duty": 5,
+    "g-flight": 10,
+    "g-airspace": 10,
+    "g-version": 15,
     "g-version-cross": 3,
     "g-need-input": 12,
-    "g-out": 12
+    "g-out": 14,
+    "g-need-visibility": 1,
+    "g-need-wake": 1,
+    "g-need-altimeter": 1,
+    "g-need-duty": 1,
+    "g-need-alcohol": 1,
+    "g-need-flightplan": 1,
+    "g-need-foreign": 1,
+    "g-need-uav": 1,
+    "g-need-phase": 1,
+    "g-need-version": 1,
+    "g-person-train": 2,
+    "g-separation-train": 3,
+    "g-emergency-train": 2
   },
   "pairs": 8,
   "evidence_used": 49,
+  "gold_evidence_used": 48,
   "evidence_total": 49,
-  "content_sha256": "49886436ff6cf47b2f4aff89ab37193d8214ea0bdad022effb91c688e005b80c"
+  "content_sha256": "af04ad5163657a68f3031997f2c7f0382be049ccf0d103ddfd635be6b0216e76"
 }

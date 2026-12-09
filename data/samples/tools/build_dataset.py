@@ -5,7 +5,7 @@
     python -X utf8 -B tools/build_dataset.py
 
 输出：
-    data/atc-sft-v1.0.jsonl      全量冻结集（含 split 字段）
+    data/atc-sft-v1.1.jsonl      全量冻结集（含 split 字段）
     data/train.jsonl             训练集
     data/dev.jsonl               开发集
     data/dev_cases_role5.jsonl   给 5 号的开发用例（追问/缺证据/部分回答）
@@ -26,7 +26,7 @@ BUNDLE = REPO / "database" / "snapshots" / "atc-role1-full-20261208-v2" / "sourc
 sys.path.insert(0, str(HERE))
 from sample_defs import SAMPLES  # noqa: E402
 
-DATASET_VERSION = "atc-sft-v1.0"
+DATASET_VERSION = "atc-sft-v1.1"
 SNAPSHOT_ID = "atc-role1-full-20261208-v2"
 DEV_GROUPS = {"g-person", "g-separation", "g-emergency", "g-version-cross", "g-need-input"}
 
@@ -120,7 +120,7 @@ def main():
             for row in rows:
                 f.write(json.dumps(row, ensure_ascii=False) + "\n")
 
-    dump(ROOT / "data" / "atc-sft-v1.0.jsonl", records)
+    dump(ROOT / "data" / f"{DATASET_VERSION}.jsonl", records)
     dump(ROOT / "data" / "train.jsonl", [r for r in records if r["split"] == "train"])
     dump(ROOT / "data" / "dev.jsonl", [r for r in records if r["split"] == "dev"])
 
@@ -134,17 +134,21 @@ def main():
     dump(ROOT / "data" / "dev_cases_role5.jsonl", role5 + extra)
 
     blob = "\n".join(json.dumps(r, ensure_ascii=False, sort_keys=True) for r in records)
+    provided_used = {e for r in records for e in r["provided_evidence_ids"]}
+    gold_used = {e for r in records for s in r["sub_questions"] for e in s["gold_evidence_ids"]}
     manifest = OrderedDict([
-        ("dataset_version", "atc-sft-v1.0"),
+        ("dataset_version", DATASET_VERSION),
         ("snapshot_id", "atc-role1-full-20261208-v2"),
         ("snapshot_content_sha256", None),
         ("built_from", "tools/sample_defs.py"),
         ("total", len(records)),
         ("by_split", dict(Counter(r["split"] for r in records))),
+        ("by_action", dict(Counter(r["expected_action"] for r in records))),
         ("by_type", dict(Counter(r["type"] for r in records))),
         ("by_group", dict(Counter(r["group_id"] for r in records))),
         ("pairs", len({r["pair_id"] for r in records if r["pair_id"]})),
-        ("evidence_used", len({e for r in records for e in r["provided_evidence_ids"]})),
+        ("evidence_used", len(provided_used)),
+        ("gold_evidence_used", len(gold_used)),
         ("evidence_total", len(bundle["evidence"])),
         ("content_sha256", hashlib.sha256(blob.encode("utf-8")).hexdigest()),
     ])
