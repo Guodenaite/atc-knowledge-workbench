@@ -85,6 +85,20 @@ class WorkflowTest(unittest.TestCase):
             "relation",
         )
 
+    def test_model_asking_for_official_text_does_not_block_evidence_lookup(self) -> None:
+        item = RetrievedQuestion(RELATED, "民航法 第31条", {LEAD.evidence_id: LEAD})
+        draft = DraftAnswer(index=1, text="已查到基础条款", needs_input="请补充可定位的官方原文后再查证。",
+                            evidence_ids=[LEAD.evidence_id])
+        request = ChatRequest(question=item.question, selected_model="test", snapshot_id=SNAPSHOT.snapshot_id,
+                              enable_followup=True)
+        self.assertEqual(answer_item(item, draft, False)[0], "insufficient")
+        self.assertEqual(
+            choose_followup({"request": request, "retrieved": [item], "drafts": {1: draft}})["followup"].action,
+            "relation",
+        )
+        user_gap = draft.model_copy(update={"needs_input": "请补充机型和对应的官方原文。"})
+        self.assertEqual(answer_item(item, user_gap, False)[0], "needs_input")
+
     def test_explicit_missing_version_does_not_search_another_version(self) -> None:
         kb = Mock()
         kb.get_snapshot.return_value = SNAPSHOT

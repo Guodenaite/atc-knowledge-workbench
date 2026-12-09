@@ -33,6 +33,12 @@ QUERY_CUES = re.compile(
 RELATED_CUES = re.compile(r"关联(?:的)?(?:条款|条文|规定)|相关条款|引用(?:的)?条款")
 VERSION_CUES = re.compile(r"版本|修订|施行|生效|发布")
 REQUESTED_YEAR = re.compile(r"(?:19|20)\d{2}(?=年)")
+SOURCE_ONLY_REQUEST = re.compile(
+    r"(?:请|需要?)?(?:先|再)?(?:补充|提供|补齐)\s*"
+    r"(?:(?:可定位的|可核验的|相关的|对应的|缺失的|适用的)\s*)*"
+    r"(?:官方(?:法规)?原文|法规原文|条款原文|关联条款(?:的)?(?:原文|正文)|官方(?:文件|资料|依据)|条款(?:正文|依据|出处))"
+    r"[，,]?\s*(?:(?:后(?:再)?|以便)(?:查证|核对|判断|回答))?[。.!！?？]*"
+)
 CONTEXT_RULES = (
     (re.compile(r"^(?:请问\s*)?(?:这|该)(?:个|座)机场(?:是|属于)"), "请提供机场名称或机场代码。"),
     (re.compile(r"^(?:今天|现在)?(?:这|该)架(?:飞机|航空器|无人机)"), "请补充航空器型号和当前运行场景。"),
@@ -43,7 +49,8 @@ SYSTEM_PROMPT = """只输出 JSON 对象，顶层键为 answers。每项包含 i
 answers 的数量和 index 必须与输入 questions 一一对应。只根据该子问 evidence 的原文回答。
 text 写具体答案并保留条款的条件、例外和版本。evidence_ids 只能使用该子问提供的编号。
 涉及条款关系时，使用 verified_relations 中已回查的关系和相关原文。
-证据不足时说明缺口，evidence_ids 用空数组。缺少决定结论的用户条件时，必须用 needs_input 提出具体追问。
+本轮缺官方原文或条款依据时，说明证据缺口，evidence_ids 用空数组，可提供 followup_query 让系统补查。
+只有缺用户掌握的事实、运行条件或法规选择时，才用 needs_input 提出具体追问。
 追问时可保留已有参考条文的编号，不给出依赖缺失条件的确定结论。
 需要补查法规时可额外提供 followup_query，填入短检索词。"""
 
@@ -302,19 +309,24 @@ def valid_citations(item: RetrievedQuestion, draft: DraftAnswer | None) -> list[
     return list(dict.fromkeys(draft.evidence_ids))
 
 
+def asks_only_for_source(draft: DraftAnswer | None) -> bool:
+    return bool(draft and draft.needs_input and SOURCE_ONLY_REQUEST.fullmatch(draft.needs_input))
+
+
 def choose_followup(state: State) -> dict:
     if not state["request"].enable_followup:
         return {"followup": None}
     for index, item in enumerate(state["retrieved"], 1):
         draft = state["drafts"].get(index)
-        if item.version_missing or item.clarification or (draft and draft.needs_input):
+        source_gap = asks_only_for_source(draft)
+        if item.version_missing or item.clarification or (draft and draft.needs_input and not source_gap):
             continue
         if RELATED_CUES.search(item.question) and item.candidates:
             if not related_target_refs(item):
                 lead = next(iter(item.candidates.values()))
                 return {"followup": FollowUp(index, "relation", lead.clause_id)}
             continue
-        if valid_citations(item, draft):
+        if not source_gap and valid_citations(item, draft):
             continue
         document, _, _ = query_parts(item.question)
         if document and not item.version_id and VERSION_CUES.search(item.question) and (draft or not item.candidates):
@@ -428,6 +440,8 @@ def answer_item(item: RetrievedQuestion, draft: DraftAnswer | None, is_mock: boo
         return "insufficient", "知识库没有找到用户指定年份的法规版本。", []
     if item.clarification:
         return "needs_input", item.clarification, []
+    if asks_only_for_source(draft):
+        return "insufficient", "本次查证仍缺能支持这个子问的官方条款原文。", []
     if draft and draft.needs_input:
         refs = list(dict.fromkeys(key for key in draft.evidence_ids if key in item.candidates))
         return "needs_input", draft.needs_input, refs
