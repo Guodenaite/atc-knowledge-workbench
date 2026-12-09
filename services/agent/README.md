@@ -19,20 +19,47 @@ python -m uvicorn app:app --host 127.0.0.1 --port 8767
 Invoke-RestMethod -Uri http://127.0.0.1:8767/v1/agent/chat -Method Post -ContentType 'application/json; charset=utf-8' -InFile .\examples\chat.request.json
 ```
 
-每次请求按问号或换行识别子问，再从自然问句提取短查询。优先调用 2 号的 `/lookup` 和 `/evidence-batch`，与旧版服务联调时分别回退到 `/search` 和单条原文回查。检索和回查使用同一快照与摘要。模型的引用只能用对应子问已经回查的编号。
+每次请求按问号或换行识别子问，保留原问题供模型理解，再提取短查询。比如「请查阅空管规则，指出哪条正文提到区域管制服务？」首查为「空管规则 区域管制服务」。带「2022 年修正版」等明确限定时先查版本，再以对应版本检索。优先调用 2 号的 `/lookup` 和 `/evidence-batch`，与旧版服务联调时分别回退到 `/search` 和单条原文回查。整次查证固定快照和摘要。每条首查事件含 `subquestion_index`、`original_question` 和 `query`，编号从 1 开始。
+
+## 续查一个需要选择法规的子问
+
+例如向 `POST /v1/agent/chat` 发送「第31条？」。这个子问会返回 `needs_input`，其 `clarification` 包含子问序号和来自知识库的 `choices`。收到用户选择后，向 `POST /v1/agent/clarify` 提交原子问、选择和原快照摘要。
+
+```powershell
+$atcUrl = "http://127.0.0.1:8767/v1/agent"
+$atcHeaders = @{ Method = "Post"; ContentType = "application/json; charset=utf-8" }
+$atcQuestion = @{ question = "第31条？"; selected_model = "mock"; snapshot_id = "atc-role1-full-20261208-v2" }
+$atcOriginal = Invoke-RestMethod "$atcUrl/chat" @atcHeaders -Body ($atcQuestion | ConvertTo-Json)
+$atcItem = $atcOriginal.answers[0]
+$atcChoice = $atcItem.clarification.choices | Where-Object document_id -EQ "MHL"
+$atcSelection = @{
+    question = $atcItem.subquestion
+    selected_model = $atcOriginal.selected_model
+    snapshot_id = $atcOriginal.snapshot_id
+    content_sha256 = $atcOriginal.content_sha256
+    previous_run_id = $atcOriginal.run_id
+    subquestion_index = $atcItem.clarification.subquestion_index
+    document_id = $atcChoice.document_id
+    version_id = $atcChoice.version_id
+}
+Invoke-RestMethod "$atcUrl/clarify" @atcHeaders -Body ($atcSelection | ConvertTo-Json)
+```
+
+续查只返回目标子问的新会话，`resumed_from` 供界面把它挂到旧会话的对应子问下。原会话的其他子问由调用方保留。服务会重新核对候选和快照。无效选项返回 422，摘要不一致返回 409。`needs_input` 可以带已回查的参考证据，界面据此展示待用户补充的条件和可查的原文。
 
 用 `mock` 模型时，返回真实检索和已回查的候选原文，状态显示为证据不足并提示结论待真实模型验证。真实网关模型需给出结构化回答。请求字段有误返回 HTTP 422，引用核对失败或模型响应格式有误时返回对应的上游错误。错误包含 `error.code`、`error.message` 和 `error.issues`。
 
 ## 复跑两种模式
 
-- `enable_followup=false` 只执行首轮查证。
+- `enable_followup=false` 只执行首轮检索并回查原文。首查已获得两端条款的原文时，两种模式都会核对知识库已有的关系，使用同一套作答标准。
 - `enable_followup=true` 允许在一次会话中选一个有证据缺口的子问，补查一条关联路径、法规版本或一个改写后的查询。缺少用户掌握的条件时返回 `needs_input`。补查后仍缺证据返回 `insufficient`，其余子问保留首轮结果。
 - 对照题用「民航法第31条及其关联条款分别有什么规定？」。固定快照和模型，只切换开关。开启时应新增 `MHL-2025-034-001`，并在同次会话中显示关联边和出处。
 
-三个服务启动后，在本目录运行以下命令。脚本用 4 号 mock 网关验证两种模式、补查预算、版本补查、重号追问和图谱回指，并保存可交给 6、7 号复跑的 JSON。
+三个服务启动后，在本目录运行以下命令。脚本用 4 号 mock 网关验证两种模式、补查预算、版本范围、重号续查、自然语言检索和图谱回指。输出目录含可供 6、7 号查看的会话与续查请求。定向单元测试覆盖同一批关联证据在两种模式下都能作答，以及带引用追问时保留其他子问的结论。
 
 ```powershell
 python -X utf8 -B examples/replay_followup.py --output-dir .\demo-sessions
+python -X utf8 -B -m unittest discover -s tests -v
 ```
 
 ## 给 7 号的同题对照
@@ -45,6 +72,8 @@ python -X utf8 -B examples/compare_followup.py --model mock --output-dir $atcCom
 ```
 
 脚本生成 `comparison.csv`、`comparison.json` 和六份原始请求及会话。增加 `--gateway-log <日志文件>` 可将每次会话的 `call_id` 对到实际模型版本与调用耗时。复跑时记录 `git rev-parse HEAD`、快照摘要和网关模型版本。三道题是联调样例，独立终测集由 7 号保管。
+
+确认实验室隧道和网关就绪后，分别用 `--model qwen3-14b` 和 `--model qwen3-14b-atc-sft` 执行同题对照，输出到两个目录。再用两个模型各发一道缺条件题，核对是否返回 `needs_input`。记录调用编号、适配器版本、引用和耗时。格式错误单列为 `invalid_model_answer`，和引用或结论问题分别记录。正式评分保留对原文适用范围、条件和例外的人工核查。
 
 - `kb_requests` 统计向知识库发出的 HTTP 请求，包含读取快照、条款检索、关系查询和原文回查。
 - `model_calls` 统计网关生成请求。模型菜单读取单列在 `gateway_requests` 总数中。

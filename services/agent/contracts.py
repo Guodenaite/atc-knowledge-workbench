@@ -20,6 +20,14 @@ class ChatRequest(BaseModel):
     enable_followup: StrictBool = False
 
 
+class ClarifyRequest(ChatRequest):
+    content_sha256: Annotated[str, Field(pattern=r"^[a-f0-9]{64}$")]
+    document_id: Identifier
+    version_id: Identifier | None = None
+    previous_run_id: Identifier
+    subquestion_index: int = Field(strict=True, ge=1, le=8)
+
+
 class Snapshot(BaseModel):
     snapshot_id: Identifier
     content_sha256: Annotated[str, Field(pattern=r"^[a-f0-9]{64}$")]
@@ -78,7 +86,9 @@ class SearchResult(BaseModel):
 
 
 class Choice(BaseModel):
+    document_id: Identifier
     document_title: Text
+    version_id: Identifier | None = None
     version_label: str | None = None
 
 

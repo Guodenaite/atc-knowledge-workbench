@@ -53,6 +53,30 @@ def main() -> None:
         missing = ask("火星种了多少红色土豆？", True)
         version = ask("新版民航法在文件版本中明确的生效日期是什么？", True)
         capped = ask(RELATED + "空管规则第5条及其关联条款分别有什么规定？", True)
+        natural = ask("请查阅空管规则，指出哪条正文提到区域管制服务？")
+        exact_version = ask("请查询2022年修正版空管规则第６条", True)
+        wrong_version = ask("空管规则2020年修正版第六条", True)
+
+        selection = ambiguous["answers"][0]["clarification"]
+        choice, = (item for item in selection["choices"] if item["document_id"] == "MHL")
+        endpoint = args.agent_url.rstrip("/") + "/v1/agent/clarify"
+        clarify_request = {
+            "question": ambiguous["answers"][0]["subquestion"], "selected_model": "mock",
+            "snapshot_id": SNAPSHOT, "content_sha256": ambiguous["content_sha256"],
+            "previous_run_id": ambiguous["run_id"], "subquestion_index": selection["subquestion_index"],
+            "document_id": choice["document_id"], "version_id": choice["version_id"],
+        }
+        reply = client.post(endpoint, json=clarify_request)
+        reply.raise_for_status()
+        continued = reply.json()
+        check_session(continued)
+
+        for overrides, status, code in (
+            ({"version_id": "OTHER"}, 422, "invalid_clarification_choice"),
+            ({"content_sha256": "0" * 64}, 409, "clarification_snapshot_changed"),
+        ):
+            rejected = client.post(endpoint, json={**clarify_request, **overrides})
+            assert rejected.status_code == status and rejected.json()["error"]["code"] == code
 
     assert first["followup_count"] == disabled["followup_count"] == 0
     assert disabled["content_sha256"] == enabled["content_sha256"]
@@ -68,12 +92,20 @@ def main() -> None:
     assert version["followup_count"] == 1
     assert "MHL-2025-262-001" in version["answers"][0]["evidence_ids"]
     assert len(capped["answers"]) == 2 and capped["followup_count"] == 1
+    assert "KGZ-2022-006-001" in natural["answers"][0]["evidence_ids"]
+    assert natural["events"][0]["query"] == "空管规则 区域管制服务"
+    assert {"KGZ-2022"} == {entry["version"]["version_id"] for entry in exact_version["evidence"]}
+    assert not wrong_version["evidence"] and wrong_version["followup_count"] == 0
+    assert continued["answers"][0]["evidence_ids"] == ["MHL-2025-031-001"]
+    assert continued["resumed_from"]["run_id"] == ambiguous["run_id"]
 
     if args.output_dir:
         args.output_dir.mkdir(parents=True, exist_ok=True)
         for name, session in {
             "single-pass": first, "followup-off": disabled, "followup-on": enabled,
             "needs-input": clarification, "insufficient": missing, "version-followup": version,
+            "natural-query": natural, "explicit-version": exact_version, "missing-version": wrong_version,
+            "ambiguous-article": ambiguous, "clarify-request": clarify_request, "clarify-result": continued,
         }.items():
             (args.output_dir / f"{name}.json").write_text(
                 json.dumps(session, ensure_ascii=False, indent=2) + "\n", encoding="utf-8",
@@ -84,6 +116,8 @@ def main() -> None:
         "followup_on": enabled["followup_count"], "new_evidence": RELATED_EVIDENCE,
         "version_followup": version["followup_count"], "needs_input": clarification["answers"][0]["status"],
         "insufficient": missing["answers"][0]["status"], "capped_two_questions": capped["followup_count"],
+        "natural_query": natural["events"][0]["query"],
+        "clarified_evidence": continued["answers"][0]["evidence_ids"],
     }, ensure_ascii=False, indent=2))
 
 

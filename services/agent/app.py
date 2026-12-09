@@ -8,7 +8,7 @@ from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
-from contracts import ChatRequest
+from contracts import ChatRequest, ClarifyRequest
 from upstream import MODEL_TEMPERATURE, SEARCH_TOP_K, ServiceError, Upstreams
 from workflow import workflow
 
@@ -44,6 +44,15 @@ async def service_error(_: Request, error: ServiceError) -> JSONResponse:
 
 @app.post("/v1/agent/chat", summary="查证空管问题并按需补查一次")
 def chat(request: ChatRequest) -> dict:
+    return run_chat(request)
+
+
+@app.post("/v1/agent/clarify", summary="用用户选定的法规继续查证一个子问")
+def clarify(request: ClarifyRequest) -> dict:
+    return run_chat(request)
+
+
+def run_chat(request: ChatRequest) -> dict:
     started = perf_counter()
     with httpx.Client(trust_env=False) as client:
         upstreams = Upstreams(

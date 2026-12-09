@@ -1,0 +1,124 @@
+import json
+import unittest
+from unittest.mock import Mock
+
+from contracts import (
+    ChatRequest, DraftAnswer, Evidence, EvidenceBatch, Hit, ModelMenu, ModelReply, Relation, SearchResult, Snapshot,
+)
+from workflow import RetrievedQuestion, answer_item, choose_followup, keyword_query, query_parts, retrieve, workflow
+
+
+SNAPSHOT = Snapshot(snapshot_id="test-snapshot", content_sha256="a" * 64)
+RELATED = "民航法第31条的关联条款有什么规定"
+
+
+def evidence(clause: str) -> Evidence:
+    return Evidence(
+        evidence_id=f"E{clause}", clause_id=clause, article_no=f"第{clause[1:]}条", original_text="测试原文",
+        document={"title": "测试法规"},
+        version={"version_id": "TEST-2025", "version_label": "测试版本", "source_url": "https://example.test/rules"},
+        locator={"paragraph": "测试段落"},
+    )
+
+
+LEAD, TARGET = evidence("C31"), evidence("C34")
+LINK = Relation(
+    from_clause_id=LEAD.clause_id, to_clause_id=TARGET.clause_id, relation_type="主题关联",
+    evidence_ids=[LEAD.evidence_id, TARGET.evidence_id], review_status="confirmed",
+)
+
+
+class WorkflowTest(unittest.TestCase):
+    def test_rewrites_public_natural_language_question(self) -> None:
+        self.assertEqual(
+            keyword_query("请查阅空管规则，指出哪条正文提到区域管制服务？"),
+            "空管规则 区域管制服务",
+        )
+        self.assertEqual(keyword_query("第31条？"), "第31条")
+        self.assertEqual(
+            keyword_query("我想查一下空管规则中区域管制服务的定义"),
+            "空管规则 区域管制服务",
+        )
+        self.assertEqual(
+            query_parts("请查询2022年修正版空管规则第６条"),
+            ("空管规则", "第6条", "2022"),
+        )
+
+    def test_missing_user_input_keeps_valid_reference_without_answering(self) -> None:
+        item = RetrievedQuestion("缺条件的题", "测试", {LEAD.evidence_id: LEAD})
+        draft = DraftAnswer(
+            index=1, text="可供参考的条文", needs_input="请补充具体条件。",
+            evidence_ids=[LEAD.evidence_id, TARGET.evidence_id],
+        )
+        self.assertEqual(answer_item(item, draft, False), ("needs_input", "请补充具体条件。", [LEAD.evidence_id]))
+        request = ChatRequest(question=item.question, selected_model="test", snapshot_id=SNAPSHOT.snapshot_id,
+                              enable_followup=True)
+        self.assertIsNone(choose_followup({"request": request, "retrieved": [item], "drafts": {1: draft}})["followup"])
+
+    def test_first_pass_with_complete_relation_is_supported_in_both_modes(self) -> None:
+        draft = DraftAnswer(index=1, text="目标条文的测试结论", evidence_ids=[TARGET.evidence_id])
+        for enabled in (False, True):
+            with self.subTest(enabled=enabled):
+                kb = Mock()
+                kb.get_snapshot.return_value = SNAPSHOT
+                kb.search.return_value = SearchResult(hits=[Hit(evidence=LEAD), Hit(evidence=TARGET)])
+                kb.get_evidence_batch.return_value = EvidenceBatch(items=[LEAD, TARGET], missing_ids=[])
+                kb.relations.return_value = [LINK]
+                request = ChatRequest(question=RELATED, selected_model="test", snapshot_id=SNAPSHOT.snapshot_id,
+                                      enable_followup=enabled)
+                state = {"request": request, "upstreams": kb, "drafts": {1: draft}}
+                state.update(retrieve(state))
+                item, = state["retrieved"]
+                self.assertEqual(answer_item(item, draft, False), ("supported", draft.text, [TARGET.evidence_id]))
+                self.assertIsNone(choose_followup(state)["followup"])
+                kb.search.assert_called_once()
+                kb.relations.assert_called_once_with(SNAPSHOT, LEAD.clause_id)
+
+    def test_first_pass_requires_proof_of_the_requested_relation(self) -> None:
+        item = RetrievedQuestion(RELATED, "民航法 第31条", {LEAD.evidence_id: LEAD, TARGET.evidence_id: TARGET})
+        draft = DraftAnswer(index=1, text="测试结论", evidence_ids=[TARGET.evidence_id])
+        self.assertEqual(answer_item(item, draft, False)[0], "insufficient")
+        request = ChatRequest(question=item.question, selected_model="test", snapshot_id=SNAPSHOT.snapshot_id,
+                              enable_followup=True)
+        self.assertEqual(
+            choose_followup({"request": request, "retrieved": [item], "drafts": {1: draft}})["followup"].action,
+            "relation",
+        )
+
+    def test_explicit_missing_version_does_not_search_another_version(self) -> None:
+        kb = Mock()
+        kb.get_snapshot.return_value = SNAPSHOT
+        kb.versions.return_value = [LEAD.version]
+        request = ChatRequest(question="民航法2020年修订版第31条", selected_model="test",
+                              snapshot_id=SNAPSHOT.snapshot_id, enable_followup=True)
+        result = retrieve({"request": request, "upstreams": kb})
+        item, = result["retrieved"]
+        self.assertEqual(answer_item(item, None, False)[0], "insufficient")
+        kb.search.assert_not_called()
+
+    def test_structured_model_session_keeps_the_other_subquestions_result(self) -> None:
+        upstreams = Mock()
+        upstreams.get_snapshot.return_value = SNAPSHOT
+        upstreams.search.side_effect = [
+            SearchResult(hits=[Hit(evidence=LEAD)]), SearchResult(hits=[Hit(evidence=TARGET)]),
+        ]
+        upstreams.get_evidence_batch.return_value = EvidenceBatch(items=[LEAD, TARGET], missing_ids=[])
+        upstreams.model_menu.return_value = ModelMenu(models=[
+            {"id": "structured-fixture", "label": "Simulated structured model", "kind": "local", "status": "available"},
+        ])
+        upstreams.chat.return_value = ModelReply(
+            actual_model="structured-fixture", call_id="test", latency_ms=1,
+            content=json.dumps({"answers": [
+                {"index": 1, "text": "第一项测试结论", "evidence_ids": [LEAD.evidence_id]},
+                {"index": 2, "text": "第二项有参考证据", "evidence_ids": [TARGET.evidence_id],
+                 "needs_input": "请补充适用条件。"},
+            ]}, ensure_ascii=False),
+        )
+        request = ChatRequest(
+            question="第一问？第二问？", selected_model="structured-fixture",
+            snapshot_id=SNAPSHOT.snapshot_id, enable_followup=True,
+        )
+        session = workflow.invoke({"request": request, "upstreams": upstreams})["session"]
+        self.assertEqual([answer["status"] for answer in session["answers"]], ["supported", "needs_input"])
+        self.assertEqual([answer["evidence_ids"] for answer in session["answers"]], [[LEAD.evidence_id], [TARGET.evidence_id]])
+        self.assertEqual(session["followup_count"], 0)

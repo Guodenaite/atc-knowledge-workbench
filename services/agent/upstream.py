@@ -95,10 +95,11 @@ class Upstreams:
             raise ServiceError(502, "kb_snapshot_mismatch", "知识库返回了不同的快照。")
         return snapshot
 
-    def search(self, snapshot: Snapshot, query: str, *, version_id: str | None = None) -> SearchResult:
+    def search(self, snapshot: Snapshot, query: str, *, document_id: str | None = None,
+               version_id: str | None = None) -> SearchResult:
         path = self.snapshot_path(snapshot.snapshot_id)
         body = {"query": query, "top_k": SEARCH_TOP_K}
-        filters = {"version_id": version_id} if version_id else {}
+        filters = {key: value for key, value in (("document_id", document_id), ("version_id", version_id)) if value}
         try:
             return self.request(
                 "kb", "POST", f"{path}/lookup", SnapshotResult[LookupResult],

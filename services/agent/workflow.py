@@ -4,13 +4,15 @@ from dataclasses import dataclass, replace
 import json
 import re
 from typing import Literal, TypedDict
+from unicodedata import normalize
 from uuid import uuid4
 
 from langgraph.graph import END, START, StateGraph
 from pydantic import ValidationError
 
 from contracts import (
-    ChatRequest, DraftAnswer, Evidence, LookupResult, ModelDraft, ModelInfo, ModelReply, Relation, Snapshot,
+    ChatRequest, Choice, ClarifyRequest, DraftAnswer, Evidence, LookupResult, ModelDraft, ModelInfo, ModelReply,
+    Relation, Snapshot,
 )
 from upstream import ServiceError, Upstreams
 
@@ -21,9 +23,12 @@ DOCUMENT_PREFIX = re.compile(
     r"(《[^》]+》|(?:中华人民共和国)?民用航空法|民航法|民用航空空中交通管理规则|空管规则)"
 )
 ARTICLE_PREFIX = re.compile(r"第\s*[0-9０-９零〇一二两三四五六七八九十百千]+\s*条(?:之[一二三四五六七八九十0-9]+)?")
+QUERY_LEAD = re.compile(r"^(?:(?:我想|请问|请|帮我|查一下|查阅|查找|查询|根据|依据|按照)\s*)+")
+LOCATOR_LEAD = re.compile(r"^(?:(?:请)?(?:指出|说明|找出|查找)|(?:哪[一]?条|哪项)(?:条款|条文|正文)?(?:中)?(?:提到|规定了?)?)[\s:：,，]*")
+VERSION_QUALIFIER = re.compile(r"^\(?(?P<year>(?:19|20)\d{2})\s*年\s*(?:修订版?|修正版?|版)\)?")
 QUERY_CUES = re.compile(
     r"如何(?:划分|分类)?|怎么(?:划分|分类)?|分(?:为)?哪(?:几|些)类|"
-    r"是什么|有哪些|什么时候|何时|多少"
+    r"是什么|有哪些|什么时候|何时|多少|(?:的定义|如何定义)$"
 )
 RELATED_CUES = re.compile(r"关联(?:的)?(?:条款|条文|规定)|相关条款|引用(?:的)?条款")
 VERSION_CUES = re.compile(r"版本|修订|施行|生效|发布")
@@ -37,7 +42,9 @@ CONTEXT_RULES = (
 SYSTEM_PROMPT = """只输出 JSON 对象，顶层键为 answers。每项包含 index、text 和 evidence_ids。
 answers 的数量和 index 必须与输入 questions 一一对应。只根据该子问 evidence 的原文回答。
 text 写具体答案并保留条款的条件、例外和版本。evidence_ids 只能使用该子问提供的编号。
-证据不足时说明缺口，evidence_ids 用空数组。缺少用户条件时可额外用 needs_input 给出追问。
+涉及条款关系时，使用 verified_relations 中已回查的关系和相关原文。
+证据不足时说明缺口，evidence_ids 用空数组。缺少决定结论的用户条件时，必须用 needs_input 提出具体追问。
+追问时可保留已有参考条文的编号，不给出依赖缺失条件的确定结论。
 需要补查法规时可额外提供 followup_query，填入短检索词。"""
 
 
@@ -47,6 +54,11 @@ class RetrievedQuestion:
     query: str
     candidates: dict[str, Evidence]
     clarification: str | None = None
+    version_missing: bool = False
+    choices: tuple[Choice, ...] = ()
+    document_id: str | None = None
+    version_id: str | None = None
+    relations: tuple[Relation, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -61,13 +73,13 @@ class State(TypedDict, total=False):
     upstreams: Upstreams
     snapshot: Snapshot
     retrieved: list[RetrievedQuestion]
+    verified_evidence: dict[str, Evidence]
     models: list[ModelInfo]
     actual_model: str
     is_mock: bool
     drafts: dict[int, DraftAnswer]
     events: list[dict]
     followup: FollowUp | None
-    relations: list[Relation]
     session: dict
 
 
@@ -77,26 +89,47 @@ def event(events: list[dict], kind: str, message: str, evidence_ids: list[str]) 
     })
 
 
+def query_parts(question: str) -> tuple[str, str, str | None]:
+    cleaned = QUERY_LEAD.sub("", normalize("NFKC", question)).strip(" :，,")
+    version = VERSION_QUALIFIER.match(cleaned)
+    if version:
+        cleaned = cleaned[version.end():].lstrip(" :，,")
+    prefix = DOCUMENT_PREFIX.match(cleaned)
+    remaining = (cleaned[prefix.end():] if prefix else cleaned).lstrip(" :，,")
+    if prefix and remaining[:1] in {"中", "内", "里", "的"}:
+        remaining = remaining[1:].lstrip(" :，,")
+    trailing_version = VERSION_QUALIFIER.match(remaining)
+    if prefix and trailing_version:
+        remaining = remaining[trailing_version.end():].lstrip(" :，,的")
+        version = trailing_version
+    return prefix[1] if prefix else "", remaining, version["year"] if version else None
+
+
 def keyword_query(question: str) -> str:
-    prefix = DOCUMENT_PREFIX.match(question)
-    remaining = (question[prefix.end():] if prefix else question).lstrip(" ：:，,")
+    document, remaining, _ = query_parts(question)
+    while match := LOCATOR_LEAD.match(remaining):
+        remaining = remaining[match.end():]
     article = ARTICLE_PREFIX.match(remaining)
     terms = article[0] if article else QUERY_CUES.sub(" ", remaining.removeprefix("把"))
-    terms = " ".join(terms.strip(" ，,：:。.").split())
-    return " ".join(part for part in (prefix[1] if prefix else "", terms) if part) or question
+    terms = " ".join(terms.strip(" ，,：:。.？?").split())
+    return " ".join(part for part in (document, terms) if part) or question
 
 
 def lookup_question(upstreams: Upstreams, snapshot: Snapshot, question: str, query: str,
-                    *, version_id: str | None = None) -> RetrievedQuestion:
-    result = upstreams.search(snapshot, query, version_id=version_id)
+                    *, document_id: str | None = None, version_id: str | None = None) -> RetrievedQuestion:
+    result = upstreams.search(snapshot, query, document_id=document_id, version_id=version_id)
     candidates = {hit.evidence.evidence_id: hit.evidence for hit in result.hits}
     clarification = None
     if isinstance(result, LookupResult) and result.status == "needs_input":
         choices = "、".join(choice.version_label or choice.document_title for choice in result.choices)
         clarification = f"请指定要查的法规或版本。候选：{choices}。"
+        return RetrievedQuestion(
+            question, query, candidates, clarification, choices=tuple(result.choices),
+            document_id=document_id, version_id=version_id,
+        )
     elif not candidates:
         clarification = next((prompt for pattern, prompt in CONTEXT_RULES if pattern.search(question)), None)
-    return RetrievedQuestion(question, query, candidates, clarification)
+    return RetrievedQuestion(question, query, candidates, clarification, document_id=document_id, version_id=version_id)
 
 
 def verified_round(upstreams: Upstreams, snapshot: Snapshot, candidates: dict[str, Evidence],
@@ -115,6 +148,26 @@ def verified_round(upstreams: Upstreams, snapshot: Snapshot, candidates: dict[st
     return verified
 
 
+def relations_with_evidence(relations: list[Relation], evidence: dict[str, Evidence]) -> tuple[Relation, ...]:
+    return tuple(
+        relation for relation in relations
+        if set(relation.evidence_ids) <= evidence.keys()
+        and {relation.from_clause_id, relation.to_clause_id}
+        <= {evidence[key].clause_id for key in relation.evidence_ids}
+    )
+
+
+def first_pass_relations(upstreams: Upstreams, snapshot: Snapshot, item: RetrievedQuestion,
+                         events: list[dict]) -> RetrievedQuestion:
+    if not RELATED_CUES.search(item.question) or len({record.clause_id for record in item.candidates.values()}) < 2:
+        return item
+    lead = next(iter(item.candidates.values()))
+    relations = relations_with_evidence(upstreams.relations(snapshot, lead.clause_id), item.candidates)
+    ids = list(dict.fromkeys(key for relation in relations for key in relation.evidence_ids))
+    event(events, "check_relations", f"核对首查已有原文之间的关系，找到 {len(relations)} 条有原文支撑的关系。", ids)
+    return replace(item, relations=relations)
+
+
 def retrieve(state: State) -> dict:
     request, upstreams = state["request"], state["upstreams"]
     questions = [part.strip() for part in QUESTION_BOUNDARY.split(request.question) if part.strip()]
@@ -122,18 +175,52 @@ def retrieve(state: State) -> dict:
         raise ServiceError(422, "invalid_question", "请输入需要查证的具体问题。")
     if len(questions) > 8:
         raise ServiceError(422, "too_many_subquestions", "一次请求最多处理 8 个子问。")
+    if isinstance(request, ClarifyRequest) and len(questions) != 1:
+        raise ServiceError(422, "clarify_single_subquestion", "续查请求应使用原会话中的一个子问。")
     snapshot = upstreams.get_snapshot(request.snapshot_id)
-    items = [lookup_question(upstreams, snapshot, question, keyword_query(question)) for question in questions]
+    if isinstance(request, ClarifyRequest) and snapshot.content_sha256 != request.content_sha256:
+        raise ServiceError(409, "clarification_snapshot_changed", "当前快照与原会话的内容不同，请重新发起查证。")
+    items = []
     events: list[dict] = []
     candidates: dict[str, Evidence] = {}
-    for index, item in enumerate(items, 1):
+    for index, question in enumerate(questions, 1):
+        query = keyword_query(question)
+        document, _, year = query_parts(question)
+        version_id = None
+        if document and year:
+            versions = [
+                version for version in upstreams.versions(snapshot, document)
+                if year in re.findall(r"(?<!\d)(?:19|20)\d{2}(?!\d)", version.version_id)
+            ]
+            event(events, "version_lookup", f"子问 {index} 核对「{document}」{year} 年版本，找到 {len(versions)} 个。", [])
+            if not versions:
+                items.append(RetrievedQuestion(question, query, {}, version_missing=True))
+                continue
+            if len(versions) > 1:
+                labels = "、".join(version.version_label or version.version_id for version in versions)
+                items.append(RetrievedQuestion(question, query, {}, clarification=f"请指定法规版本。候选：{labels}。"))
+                continue
+            version_id = versions[0].version_id
+        item = lookup_question(upstreams, snapshot, question, query, version_id=version_id)
+        if isinstance(request, ClarifyRequest):
+            selected = (request.document_id, request.version_id)
+            if selected not in {(choice.document_id, choice.version_id) for choice in item.choices}:
+                raise ServiceError(422, "invalid_clarification_choice", "所选法规或版本不在原子问的候选中。")
+            event(events, "clarification_selected", f"用户为原子问 {request.subquestion_index} 选定了法规或版本。", [])
+            item = lookup_question(upstreams, snapshot, question, query,
+                                   document_id=request.document_id, version_id=request.version_id)
+            version_id = request.version_id
+        items.append(item)
         candidates.update(item.candidates)
         event(events, "search", f"子问 {index} 以「{item.query}」首查，返回 {len(item.candidates)} 条候选证据。",
               list(item.candidates))
+        events[-1].update(subquestion_index=index, original_question=question, query=query, version_id=version_id)
     verified = verified_round(upstreams, snapshot, candidates, [], events)
+    items = [replace(item, candidates={key: verified[key] for key in item.candidates}) for item in items]
     return {
         "snapshot": snapshot,
-        "retrieved": [replace(item, candidates={key: verified[key] for key in item.candidates}) for item in items],
+        "retrieved": [first_pass_relations(upstreams, snapshot, item, events) for item in items],
+        "verified_evidence": verified,
         "events": events,
     }
 
@@ -145,6 +232,9 @@ def send_questions(upstreams: Upstreams, selected_model: str,
             "index": index,
             "question": item.question,
             "known_user_gap": item.clarification,
+            "verified_relations": [
+                relation.model_dump(mode="json") for relation in item.relations if relation.review_status == "confirmed"
+            ],
             "evidence": [
                 {
                     "evidence_id": record.evidence_id,
@@ -217,33 +307,29 @@ def choose_followup(state: State) -> dict:
         return {"followup": None}
     for index, item in enumerate(state["retrieved"], 1):
         draft = state["drafts"].get(index)
-        if item.clarification or (draft and draft.needs_input and not draft.evidence_ids):
+        if item.version_missing or item.clarification or (draft and draft.needs_input):
             continue
         if RELATED_CUES.search(item.question) and item.candidates:
-            lead = next(iter(item.candidates.values()))
-            return {"followup": FollowUp(index, "relation", lead.clause_id)}
+            if not related_target_refs(item):
+                lead = next(iter(item.candidates.values()))
+                return {"followup": FollowUp(index, "relation", lead.clause_id)}
+            continue
         if valid_citations(item, draft):
             continue
-        prefix = DOCUMENT_PREFIX.match(item.question)
-        if prefix and VERSION_CUES.search(item.question) and (draft or not item.candidates):
-            return {"followup": FollowUp(index, "version", prefix[1])}
+        document, _, _ = query_parts(item.question)
+        if document and not item.version_id and VERSION_CUES.search(item.question) and (draft or not item.candidates):
+            return {"followup": FollowUp(index, "version", document)}
         if draft and draft.followup_query and draft.followup_query != item.query:
             return {"followup": FollowUp(index, "search", draft.followup_query)}
     return {"followup": None}
 
 
 def retrieve_related(upstreams: Upstreams, snapshot: Snapshot, plan: FollowUp,
-                     events: list[dict]) -> tuple[dict[str, Evidence], list[Relation]]:
+                     events: list[dict]) -> tuple[dict[str, Evidence], tuple[Relation, ...]]:
     relations = upstreams.relations(snapshot, plan.target)
     refs = list(dict.fromkeys(ref for relation in relations for ref in relation.evidence_ids))
     verified = verified_round(upstreams, snapshot, {}, refs, events)
-    supported = [
-        relation for relation in relations
-        if set(relation.evidence_ids) <= verified.keys()
-        and {relation.from_clause_id, relation.to_clause_id}
-        <= {verified[key].clause_id for key in relation.evidence_ids}
-    ]
-    return verified, supported
+    return verified, relations_with_evidence(relations, verified)
 
 
 def retrieve_version(upstreams: Upstreams, snapshot: Snapshot, plan: FollowUp,
@@ -257,7 +343,7 @@ def retrieve_version(upstreams: Upstreams, snapshot: Snapshot, plan: FollowUp,
         choices = "、".join(version.version_label or version.version_id for version in versions)
         return replace(item, clarification=f"请指定法规版本。候选：{choices}。")
     if not versions:
-        return replace(item, candidates={})
+        return replace(item, candidates={}, version_missing=True)
     query = "施行" if re.search(r"施行|生效", item.question) else item.query
     return lookup_question(upstreams, snapshot, item.question, query, version_id=versions[0].version_id)
 
@@ -269,32 +355,41 @@ def supplement(state: State) -> dict:
     items = state["retrieved"].copy()
     item = items[plan.index - 1]
     events = state["events"].copy()
-    relations: list[Relation] = []
-    clarification = item.clarification
+    result = item
     if plan.action == "relation":
         extra, relations = retrieve_related(upstreams, snapshot, plan, events)
+        result = replace(item, relations=relations)
         action = f"沿条款 {plan.target} 查关联"
     else:
         result = (
             retrieve_version(upstreams, snapshot, plan, item) if plan.action == "version"
-            else lookup_question(upstreams, snapshot, item.question, plan.target)
+            else lookup_question(upstreams, snapshot, item.question, plan.target,
+                                 document_id=item.document_id, version_id=item.version_id)
         )
         extra = verified_round(upstreams, snapshot, result.candidates, [], events)
-        clarification = result.clarification
         action = f"查「{plan.target}」的版本与条款" if plan.action == "version" else f"以「{plan.target}」补检"
 
     added_refs = [key for key in extra if key not in item.candidates]
     event(events, "follow_up", f"子问 {plan.index} {action}，新增 {len(added_refs)} 条已回查原文。", added_refs)
-    updated = replace(item, candidates={**item.candidates, **extra}, clarification=clarification)
+    related_refs = list(dict.fromkeys(key for relation in result.relations for key in relation.evidence_ids))
+    if plan.action == "relation" and related_refs:
+        events[-1]["evidence_ids"] = related_refs
+    candidates = extra if plan.action == "version" else {**item.candidates, **extra}
+    updated = replace(result, candidates=candidates)
     items[plan.index - 1] = updated
     drafts = state["drafts"].copy()
-    if added_refs and not state["is_mock"] and not clarification:
+    if (added_refs or updated.relations != item.relations) and not (
+        state["is_mock"] or updated.clarification or updated.version_missing
+    ):
         reply = send_questions(upstreams, state["request"].selected_model, [(plan.index, updated)])
         if reply.actual_model != state["actual_model"]:
             raise ServiceError(502, "gateway_model_changed", "首轮和补查实际使用的模型不同。")
         drafts.update(read_drafts(reply, {plan.index}))
         log_model(events, reply, revised=True)
-    return {"retrieved": items, "drafts": drafts, "events": events, "relations": relations}
+    return {
+        "retrieved": items, "drafts": drafts, "events": events,
+        "verified_evidence": {**state["verified_evidence"], **extra},
+    }
 
 
 def build_graph(evidence: dict[str, Evidence], answer_refs: list[str], relations: list[Relation]) -> dict:
@@ -321,13 +416,23 @@ def build_graph(evidence: dict[str, Evidence], answer_refs: list[str], relations
     return {"nodes": list(nodes.values()), "edges": list(edges.values())}
 
 
-def answer_item(item: RetrievedQuestion, draft: DraftAnswer | None, is_mock: bool,
-                related_refs: set[str]) -> tuple[str, str, list[str]]:
+def related_target_refs(item: RetrievedQuestion) -> set[str]:
+    return {
+        key for relation in item.relations if relation.review_status == "confirmed"
+        for key in relation.evidence_ids if item.candidates[key].clause_id == relation.to_clause_id
+    }
+
+
+def answer_item(item: RetrievedQuestion, draft: DraftAnswer | None, is_mock: bool) -> tuple[str, str, list[str]]:
+    if item.version_missing:
+        return "insufficient", "知识库没有找到用户指定年份的法规版本。", []
     if item.clarification:
         return "needs_input", item.clarification, []
-    if draft and draft.needs_input and not draft.evidence_ids:
-        return "needs_input", draft.needs_input, []
+    if draft and draft.needs_input:
+        refs = list(dict.fromkeys(key for key in draft.evidence_ids if key in item.candidates))
+        return "needs_input", draft.needs_input, refs
     asks_for_relation = bool(RELATED_CUES.search(item.question))
+    related_refs = related_target_refs(item)
     if asks_for_relation and not related_refs:
         return "insufficient", "仍缺已回查的关联条款依据。", list(item.candidates) if is_mock else []
     if is_mock and item.candidates:
@@ -344,24 +449,23 @@ def answer_item(item: RetrievedQuestion, draft: DraftAnswer | None, is_mock: boo
 def assemble(state: State) -> dict:
     request = state["request"]
     followup = state["followup"]
-    relations = state.get("relations", [])
+    relations = []
     answers = []
-    evidence = {}
+    evidence = state["verified_evidence"]
     graph_refs: list[str] = []
     for index, item in enumerate(state["retrieved"], 1):
-        evidence.update(item.candidates)
-        related_refs = set()
-        if followup and followup.index == index:
-            related_refs = {
-                key for relation in relations if relation.review_status == "confirmed"
-                for key in relation.evidence_ids if item.candidates[key].clause_id == relation.to_clause_id
+        relations.extend(item.relations)
+        status, text, refs = answer_item(item, state["drafts"].get(index), state["is_mock"])
+        answer = {"subquestion": item.question, "status": status, "text": text, "evidence_ids": refs}
+        if item.choices:
+            answer["clarification"] = {
+                "subquestion_index": index,
+                "choices": [choice.model_dump(mode="json") for choice in item.choices],
             }
-        status, text, refs = answer_item(
-            item, state["drafts"].get(index), state["is_mock"], related_refs,
-        )
-        answers.append({"subquestion": item.question, "status": status, "text": text, "evidence_ids": refs})
-        graph_refs.extend(refs)
-    return {"session": {
+        answers.append(answer)
+        if status != "needs_input":
+            graph_refs.extend(refs)
+    session = {
         "schema_version": "0.1-draft",
         "source": "mock" if state["is_mock"] else "live",
         "models": [
@@ -378,7 +482,13 @@ def assemble(state: State) -> dict:
         "graph": build_graph(evidence, graph_refs, relations),
         "followup_count": int(followup is not None),
         **state["snapshot"].model_dump(),
-    }}
+    }
+    if isinstance(request, ClarifyRequest):
+        session["resumed_from"] = {
+            "run_id": request.previous_run_id,
+            "subquestion_index": request.subquestion_index,
+        }
+    return {"session": session}
 
 
 builder = StateGraph(State)
