@@ -17,6 +17,8 @@
 | D（批量回查） | 2 → 5、6、7 | [v1.2 批量原文接口与复跑](../database/examples/role1_v2/README.md#批量回查关联证据) | 真实可跑，待接收方复跑 |
 | D（索引与缓存） | 2 → 5、6、7 | [条号索引与重复查询对照](../database/examples/role1_v2/README.md#快照条号索引与查询缓存) | 真实可跑，待接收方复跑 |
 | D（训练样本） | 3 → 4、5、7 | [首轮冻结数据及复跑入口](../data/samples/README.md) | 生成、质检与训练格式渲染已复跑，待 4 号试训。 |
+| D（实验室模型） | 4 → 5、6、7 | [连接实验室模型](../services/models/README.md#连接实验室模型)：经 SSH 隧道调用 `qwen3-14b` 与 `qwen3-14b-atc-sft` | 真实可跑，权限与密钥向 4 号私下申请 |
+| D（微调模型） | 4 → 5、7 | [适配器 `atc-sft-v1.0-r16` 的训练记录、开发集对比与重载入口](../services/models/training/README.md#服务器实测--atc-sft-v10-r16) | 真实可跑，待 7 号复核对比 |
 
 交付时填写分支与提交、复跑命令、预期结果和已知缺口。接收方追加测试环境与复跑结果。
 
@@ -90,3 +92,12 @@ python -B -m atc_models serve
 ## 5 → 6 首轮会话 · UI 分支联调
 
 本地设计分支合入 5 号 `a064031`。「问问题」中的自由输入与建议问题均通过同源 POST 转发到 Agent 的 `/v1/agent/chat`；请求固定 v2 快照并关闭自动补查。启动步骤见根目录 README。先问“第31条？”，预期为需补充法规，再输入“民航法第31条？空管规则第六条？”。mock 实测得到两个子问、两条对应候选原文和两次回查事件。运行编号 `5448968eff4e45738c0d579b611e59af`。点击候选原文后保存专题，刷新可复开。模拟 503 后已通过重试恢复。mock 候选原文不会作为已证实结论保存。真实模型回答质量与自动补查另行验收。
+## 4 号实验室模型与 SFT · atc-sft-v1.0-r16
+
+- 交付分支为 `role4/sft`。训练与评测代码为提交 `bb3cf66`，训练记录与评测结果为提交 `a47c0dd`，连接说明与启动参数修正在其后的提交中。
+- 接收 3 号 `atc-sft-v1.0`：在实验室 4090 48GB 上用 Qwen3-14B 完成 10 条试训、重载推理，以及 61 条训练、3 轮的正式训练。按开发集损失选第 2 轮（1.1766）。训练参数、数据摘要、样本编号与环境见 [`run_info.json`](../services/models/training/results/atc-sft-v1.0-r16/run_info.json)。
+- 开发集 25 条对比：原版与微调版都没有引用证据之外的编号，参考证据召回均为 1.0。追问题中，原版 4 条未引用证据，微调版全部引用。训练集没有追问样本，追问表现只作观察。 [对比与逐条输出](../services/models/training/README.md#服务器实测--atc-sft-v10-r16)
+- 一个 vLLM 服务同时提供原版 `qwen3-14b` 与微调版 `qwen3-14b-atc-sft`，菜单 `id` 与网关 `models.toml` 一致。4 号笔记本经隧道调用两者均成功：原版 `f067630ab405` 耗时 17.7 秒、生成 589 个 token，微调版 `65317ce472a6` 耗时 2.8 秒、生成 88 个 token。两条日志的 `returned_upstream_model` 与所选 `id` 一致，可在 `~/.atc-workbench/logs/model-calls.jsonl` 中核对。
+- **5 号**：在会话中按菜单 `id` 选择两个 14B 选项，`actual_model` 记录实际 `id`。日常联调可继续用 `mock`。
+- **7 号**：微调前后对比使用同一开发集与解码参数，复跑命令见[训练说明](../services/models/training/README.md#服务器上从头跑)。适配器在服务器 `/private/atc_kb/outputs/atc-sft-v1.0-r16/adapter`，需要独立复跑时联系 4 号。
+- 已知缺口：服务器不保证全天在线，训练时推理服务停止；云端 `qwen-plus`、`deepseek-chat` 尚未配置密钥实测；`eval_dev.py` 只做格式与引用检查，结论正误需按 3 号评分口径人工判断。
