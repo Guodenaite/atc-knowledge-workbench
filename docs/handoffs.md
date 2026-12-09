@@ -81,3 +81,7 @@ python -B -m atc_models serve
 - **4 号**：从 `data/samples/data/train.messages.jsonl` 取小批验证训练、保存、重载和推理，交基座、数据与适配器版本。当前 v1.0 可检查追问表现，不能据此宣称训练集提供过追问示范。
 - **5 号**：`dev_cases_role5.jsonl` 含 17 个联调用例，其中 4 个来自训练划分。适合演示补查、追问和部分回答。
 - **7 号**：按标注规范独立建立终测集。复跑时从 `data/samples/` 依次执行 `python -X utf8 -B tools/build_dataset.py`、`python -X utf8 -B tools/validate_samples.py`、`python -X utf8 -B tools/render_sft.py`。
+
+## 7 号接收方独立复验
+
+固定提交、实测结果、公开失败案例和后续交接见 [7 号阶段验收](../evaluation/role7-handoff.md)。

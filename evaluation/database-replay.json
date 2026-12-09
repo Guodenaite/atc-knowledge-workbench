@@ -1,0 +1,207 @@
+{
+  "snapshot": {
+    "snapshot_id": "atc-role1-full-20261208-v2",
+    "dataset_kind": "sample",
+    "schema_version": "1.0",
+    "content_sha256": "df61668446d783f29ab6764ef5ad27e14919d874c62879d2659023b2ab70a95a",
+    "counts": {
+      "documents": 2,
+      "versions": 2,
+      "clauses": 49,
+      "evidence": 49,
+      "relations": 33,
+      "synonyms": 0
+    }
+  },
+  "top_k": 3,
+  "comparison": [
+    {
+      "query": "民航法第34条",
+      "search": [],
+      "lookup": [
+        "MHL-2025-034-001"
+      ],
+      "status": "matched",
+      "choices": []
+    },
+    {
+      "query": "民航法 第三十一条",
+      "search": [
+        "MHL-2025-031-001",
+        "KGZ-2022-031-001",
+        "MHL-2025-011-001"
+      ],
+      "lookup": [
+        "MHL-2025-031-001"
+      ],
+      "status": "matched",
+      "choices": []
+    },
+    {
+      "query": "《中华人民共和国民用航空法》第８６条",
+      "search": [],
+      "lookup": [
+        "MHL-2025-086-001"
+      ],
+      "status": "matched",
+      "choices": []
+    },
+    {
+      "query": "空管规则第225条",
+      "search": [],
+      "lookup": [
+        "KGZ-2022-225-001"
+      ],
+      "status": "matched",
+      "choices": []
+    },
+    {
+      "query": "空管规则 第六条",
+      "search": [
+        "KGZ-2022-006-001",
+        "KGZ-2022-004-001",
+        "KGZ-2022-005-001"
+      ],
+      "lookup": [
+        "KGZ-2022-006-001"
+      ],
+      "status": "matched",
+      "choices": []
+    },
+    {
+      "query": "第31条",
+      "search": [],
+      "lookup": [],
+      "status": "needs_input",
+      "choices": [
+        {
+          "document_id": "KGZ",
+          "document_title": "《民用航空空中交通管理规则》（2017年公布，2022年修正）",
+          "version_id": "KGZ-2022",
+          "version_label": "交通运输部令2022年第36号（修正）"
+        },
+        {
+          "document_id": "MHL",
+          "document_title": "《中华人民共和国民用航空法》（2025年修订）",
+          "version_id": "MHL-2025",
+          "version_label": "2025年12月27日第十四届全国人大常委会第十九次会议修订"
+        }
+      ]
+    },
+    {
+      "query": "第七十九条",
+      "search": [
+        "KGZ-2022-079-001",
+        "MHL-2025-079-001"
+      ],
+      "lookup": [],
+      "status": "needs_input",
+      "choices": [
+        {
+          "document_id": "KGZ",
+          "document_title": "《民用航空空中交通管理规则》（2017年公布，2022年修正）",
+          "version_id": "KGZ-2022",
+          "version_label": "交通运输部令2022年第36号（修正）"
+        },
+        {
+          "document_id": "MHL",
+          "document_title": "《中华人民共和国民用航空法》（2025年修订）",
+          "version_id": "MHL-2025",
+          "version_label": "2025年12月27日第十四届全国人大常委会第十九次会议修订"
+        }
+      ]
+    },
+    {
+      "query": "民航法第999条",
+      "search": [],
+      "lookup": [],
+      "status": "no_match",
+      "choices": []
+    },
+    {
+      "query": "空管规则 区域管制服务",
+      "search": [
+        "KGZ-2022-006-001",
+        "KGZ-2022-004-001",
+        "KGZ-2022-005-001"
+      ],
+      "lookup": [
+        "KGZ-2022-006-001"
+      ],
+      "status": "matched",
+      "choices": []
+    },
+    {
+      "query": "民航法 区域管制服务",
+      "search": [
+        "KGZ-2022-006-001",
+        "MHL-2025-011-001",
+        "MHL-2025-031-001"
+      ],
+      "lookup": [],
+      "status": "no_match",
+      "choices": []
+    }
+  ],
+  "evidence_chain": {
+    "query": "民航法第31条",
+    "start_evidence_id": "MHL-2025-031-001",
+    "relation": {
+      "relation_id": "rel-MHL-2025-031-MHL-2025-034",
+      "from_clause_id": "MHL-2025-031",
+      "to_clause_id": "MHL-2025-034",
+      "relation_type": "主题关联",
+      "evidence_ids": [
+        "MHL-2025-031-001",
+        "MHL-2025-034-001"
+      ],
+      "review_status": "confirmed"
+    },
+    "target_evidence": {
+      "evidence_id": "MHL-2025-034-001",
+      "clause_id": "MHL-2025-034",
+      "article_no": "第三十四条",
+      "original_text": "从事民用无人驾驶航空器的设计、生产、进口、维修和飞行活动，应当按照国家有关规定向国务院民用航空主管部门申请取得适航许可，按照规定无需取得适航许可的除外。\n从事民用无人驾驶航空器生产的机构应当按照国家有关规定为其生产的无人驾驶航空器设置唯一产品识别码。",
+      "locator": {
+        "page": null,
+        "paragraph": "第二章 民用航空器 第三节 民用航空器适航管理 第三十四条"
+      },
+      "document": {
+        "document_id": "MHL",
+        "title": "《中华人民共和国民用航空法》（2025年修订）",
+        "aliases": [
+          "中华人民共和国民用航空法",
+          "民用航空法",
+          "民航法"
+        ]
+      },
+      "version": {
+        "version_id": "MHL-2025",
+        "document_id": "MHL",
+        "version_label": "2025年12月27日第十四届全国人大常委会第十九次会议修订",
+        "issuer": "全国人大常委会",
+        "published_on": "2025-12-27",
+        "effective_on": "2026-07-01",
+        "checked_on": null,
+        "source_url": "https://www.caac.gov.cn/XXGK/XXGK/FLFG/202512/t20251227_229597.html"
+      },
+      "applies_to": null,
+      "conditions": null,
+      "exceptions": null
+    }
+  },
+  "batch_evidence": {
+    "clause_id": "KGZ-2022-005",
+    "requested_ids": [
+      "KGZ-2022-005-001",
+      "KGZ-2022-006-001",
+      "MHL-2025-086-001"
+    ],
+    "returned_ids": [
+      "KGZ-2022-005-001",
+      "KGZ-2022-006-001",
+      "MHL-2025-086-001"
+    ],
+    "missing_ids": []
+  }
+}
