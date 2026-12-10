@@ -36,16 +36,21 @@ def main():
     # Resolve the dependency closure instead of copying unrelated packages from the builder.
     from packaging.requirements import Requirement
     from packaging.utils import canonicalize_name
-    todo = ["pydantic","uvicorn","httpx","langgraph","fastapi"]
+    requirements = (ROOT/"services/agent/requirements.txt").read_text(encoding="utf-8")
+    todo = [Requirement(line.partition("#")[0].strip())
+            for line in requirements.splitlines() if line.partition("#")[0].strip()]
     packages = {}
     while todo:
-        dist = metadata.distribution(todo.pop())
+        requirement = todo.pop()
+        if requirement.marker is not None and not requirement.marker.evaluate({"extra": ""}): continue
+        dist = metadata.distribution(requirement.name)
+        if dist.version not in requirement.specifier:
+            raise ValueError(f"Installed {requirement.name} {dist.version} does not meet {requirement.specifier}")
         name = canonicalize_name(dist.metadata["Name"])
         if name in packages: continue
         packages[name] = dist
         for raw in dist.requires or ():
-            req = Requirement(raw)
-            if req.marker is None or req.marker.evaluate({"extra":""}): todo.append(req.name)
+            todo.append(Requirement(raw))
     rev = subprocess.check_output(["git","rev-parse","--short=12","HEAD"],cwd=ROOT,text=True).strip()
     args.output.mkdir(parents=True,exist_ok=True)
     with tempfile.TemporaryDirectory() as temp:
