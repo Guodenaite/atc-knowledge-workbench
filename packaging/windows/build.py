@@ -10,11 +10,16 @@ import subprocess
 import sys
 import tempfile
 import zipfile
-import urllib.request
+
 
 ROOT = Path(__file__).resolve().parents[2]
 HERE = Path(__file__).resolve().parent
 SNAP = "atc-role1-full-20261208-v2"
+
+def download(url, dest):
+    subprocess.run(["powershell.exe","-NoProfile","-NonInteractive","-Command",
+                    "$ErrorActionPreference='Stop'; $ProgressPreference='SilentlyContinue'; Invoke-WebRequest -UseBasicParsing -Uri $env:ATC_BUILD_URL -OutFile $env:ATC_BUILD_DEST -TimeoutSec 60"],
+                   env={**os.environ,"ATC_BUILD_URL":url,"ATC_BUILD_DEST":str(dest)},check=True)
 
 def tree(src, dst):
     shutil.copytree(src, dst, ignore=shutil.ignore_patterns("__pycache__", "*.pyc", "site-packages"))
@@ -62,8 +67,7 @@ def main():
         if not node: raise RuntimeError("Node.js is required on the build machine")
         shutil.copyfile(node,dest/"runtime/node.exe")
         node_version = subprocess.check_output([node,"-v"],text=True).strip()
-        with urllib.request.urlopen(f"https://raw.githubusercontent.com/nodejs/node/{node_version}/LICENSE",timeout=30) as response:
-            (dest/"runtime/NODE-LICENSE.txt").write_bytes(response.read())
+        download(f"https://raw.githubusercontent.com/nodejs/node/{node_version}/LICENSE",dest/"runtime/NODE-LICENSE.txt")
         for folder in ["apps/desktop","database/atc_kb","services/models/atc_models"]:
             tree(ROOT/folder,dest/folder)
         for source in (ROOT/"services/agent").glob("*.py"):
@@ -80,8 +84,7 @@ def main():
         sdk_version = "1.0.2903.40"
         sdk = work/"webview2.nupkg"
         sdk_url = f"https://api.nuget.org/v3-flatcontainer/microsoft.web.webview2/{sdk_version}/microsoft.web.webview2.{sdk_version}.nupkg"
-        with urllib.request.urlopen(sdk_url, timeout=40) as response:
-            sdk.write_bytes(response.read())
+        download(sdk_url,sdk)
         if hashlib.sha256(sdk.read_bytes()).hexdigest() != "ef128016dd1e51c59178c827ed5b8aa3322c57afa8675d930f8109505542ad74":
             raise ValueError("WebView2 SDK checksum mismatch")
         with zipfile.ZipFile(sdk) as z:
