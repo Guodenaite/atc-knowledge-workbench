@@ -113,7 +113,7 @@ python -B -m atc_models serve
 
 - 交付分支为 `role4/sft-v1.1`。数据为 3 号 `atc-sft-v1.1`（训练 101、开发 25），训练参数与 v1.0 相同。开发集损失由 1.1766 降至 0.7866，选第 3 轮。记录见 [`run_info.json`](../services/models/training/results/atc-sft-v1.1-r16/run_info.json)。
 - 开发集 12 条追问题，按人工初判：原版 8 条会索要信息，v1.0 为 0 条，v1.1 为 11 条。v1.1 未追问的是 `R3-0067`。 [三版对比与逐条输出](../services/models/training/README.md#服务器实测--atc-sft-v11-r16)
-- vLLM 同时提供 `qwen3-14b`、`qwen3-14b-atc-sft`（v1.1）与 `qwen3-14b-atc-sft-v1.0`，网关菜单与密钥不变。在服务器上用 `/v1/models` 确认三者都已加载。
+- vLLM 同时提供 `qwen3-14b`、`qwen3-14b-atc-sft`（v1.1）与 `qwen3-14b-atc-sft-v1.0`，网关菜单与密钥不变。在服务器上用 `/v1/models` 确认三者都已加载。4 号笔记本经隧道调用 `qwen3-14b-atc-sft` 成功，调用编号 `1c2c27eb462f`，耗时 5.0 秒，生成 41 个 token，日志中 `returned_upstream_model` 为 `qwen3-14b-atc-sft`。问“这架飞机属于重型机吗？”时，回答请用户补充机型参数，没有直接下结论。
 - **5 号**：继续按菜单 `id` 选择 `qwen3-14b-atc-sft`，现在得到的是 v1.1。
 - **7 号**：复核 12 条追问题的人工判断。如需同一服务对比两版，请求时 `model` 分别填 `qwen3-14b-atc-sft` 与 `qwen3-14b-atc-sft-v1.0`；`qwen3-14b-atc-sft-v1.0` 不在网关菜单中，要直接调用 vLLM 接口。
 - 已知缺口：服务器网络盘 `/private` 今日列目录、打开文件严重卡顿，环境、模型与输出改放本地盘 `/root/atc`，容器重建后需按训练 README 恢复；`R3-0067` 仍直接作答；回答正误尚未按 3 号评分口径评分。
