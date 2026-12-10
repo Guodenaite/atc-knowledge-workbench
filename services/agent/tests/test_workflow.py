@@ -5,7 +5,9 @@ from unittest.mock import Mock
 from contracts import (
     ChatRequest, DraftAnswer, Evidence, EvidenceBatch, Hit, ModelMenu, ModelReply, Relation, SearchResult, Snapshot,
 )
-from workflow import RetrievedQuestion, answer_item, choose_followup, keyword_query, query_parts, retrieve, workflow
+from workflow import (
+    RetrievedQuestion, answer_item, choose_followup, keyword_query, query_parts, question_query, retrieve, workflow,
+)
 
 
 SNAPSHOT = Snapshot(snapshot_id="test-snapshot", content_sha256="a" * 64)
@@ -53,6 +55,14 @@ class WorkflowTest(unittest.TestCase):
         self.assertEqual(keyword_query("笔记里提到第十二条 之 一，想核对出处。"), "第十二条之一")
         self.assertNotEqual(keyword_query("以第31条为背景，区域管制服务是什么？"), "第31条")
         self.assertNotEqual(keyword_query("请比较第31条与第34条"), "第31条")
+
+    def test_long_question_keeps_named_scope_and_emits_bounded_terms(self) -> None:
+        query, document, year = question_query("我想弄清空管规则里的机场、进近和区域管制服务分别如何划分")
+        self.assertEqual(document, "空管规则")
+        self.assertTrue(query.startswith("空管规则 "))
+        self.assertIn("区域管制服务", query.split())
+        self.assertIsNone(year)
+        self.assertLessEqual(len(keyword_query("很长的检索词" * 100).split()), 24)
 
     def test_missing_user_input_keeps_valid_reference_without_answering(self) -> None:
         item = RetrievedQuestion("缺条件的题", "测试", {LEAD.evidence_id: LEAD})

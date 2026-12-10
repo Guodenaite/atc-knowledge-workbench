@@ -21,6 +21,7 @@ QUESTION_BOUNDARY = re.compile(r"[?？\n]+")
 DOCUMENT_NAME = r"《[^》]+》|(?:中华人民共和国)?民用航空法|民航法|民用航空空中交通管理规则|空管规则"
 DOCUMENT_PREFIX = re.compile(rf"^(?:(?:新修订的|新版|现行)\s*)?({DOCUMENT_NAME})")
 DOCUMENT_BEFORE_ARTICLE = re.compile(rf"({DOCUMENT_NAME})(?:的)?\s*$")
+DOCUMENT_MENTION = re.compile(DOCUMENT_NAME)
 ARTICLE_NUMERAL = r"[0-9零〇一二两三四五六七八九十百千]+"
 ARTICLE_PREFIX = re.compile(rf"第\s*{ARTICLE_NUMERAL}\s*条(?:\s*之\s*{ARTICLE_NUMERAL})?")
 ARTICLE_BACKGROUND = re.compile(r"^\s*(?:(?:为|作为)(?:背景|参考)|后\s*[,，；;。])")
@@ -31,6 +32,13 @@ QUERY_CUES = re.compile(
     r"如何(?:划分|分类)?|怎么(?:划分|分类)?|分(?:为)?哪(?:几|些)类|"
     r"是什么|有哪些|什么时候|何时|多少|(?:的定义|如何定义)$"
 )
+KEYWORD_BOUNDARY = re.compile(
+    r"(?:请(?:按|根据|依据|查阅)?|分别(?:回答|说明)?|指出|请问|是否|能否|应该|应当|"
+    r"有哪些|哪些|什么|以及|并且|有关|怎么|如何|的|和|与|或|吗|呢|[^\u3400-\u9fffA-Za-z0-9-])+"
+)
+CHINESE_RUN = re.compile(r"[\u3400-\u9fff]+")
+DOCUMENT_METADATA = re.compile(r"(?:文件版本|版本信息).*(?:生效|施行|发布)")
+MAX_QUERY_TERMS = 24
 RELATED_CUES = re.compile(r"关联(?:的)?(?:条款|条文|规定)|相关条款|引用(?:的)?条款")
 VERSION_CUES = re.compile(r"版本|修订|施行|生效|发布")
 REQUESTED_YEAR = re.compile(r"(?:19|20)\d{2}(?=年)")
@@ -40,9 +48,11 @@ SOURCE_ONLY_REQUEST = re.compile(
     r"(?:官方(?:法规)?原文|法规原文|条款原文|关联条款(?:的)?(?:原文|正文)|官方(?:文件|资料|依据)|条款(?:正文|依据|出处))"
     r"[，,]?\s*(?:(?:后(?:再)?|以便)(?:查证|核对|判断|回答))?[。.!！?？]*"
 )
-CONTEXT_RULES = (
+UNRESOLVED_REFERENCE_RULES = (
     (re.compile(r"^(?:请问\s*)?(?:这|该)(?:个|座)机场(?:是|属于)"), "请提供机场名称或机场代码。"),
     (re.compile(r"^(?:今天|现在)?(?:这|该)架(?:飞机|航空器|无人机)"), "请补充航空器型号和当前运行场景。"),
+)
+CONTEXT_RULES = (
     (re.compile(r"^(?:今天|现在|当前).*(?:能见度|风速|横风|顺风)"), "请补充机场、时间和对应的现场气象数据。"),
     (re.compile(r"^我(?:该|要|能).*(?:高度层|在哪飞)"), "请补充航空器、空域及飞行阶段。"),
 )
@@ -113,6 +123,25 @@ def query_parts(question: str) -> tuple[str, str, str | None]:
     return prefix[1] if prefix else "", remaining, version["year"] if version else None
 
 
+def topical_keywords(text: str, *, fragment_length: int = 3) -> str:
+    """Turn long Chinese phrases into bounded terms accepted by the KB's whitespace query."""
+    parts = KEYWORD_BOUNDARY.split(text)
+    phrases = [part for part in parts if len(part) >= 2]
+    terms = dict.fromkeys(part for part in phrases if len(part) <= 8)
+    for phrase in phrases:
+        if len(phrase) > 8:
+            for run in CHINESE_RUN.findall(phrase):
+                for offset in range(len(run) - fragment_length + 1):
+                    terms.setdefault(run[offset:offset + fragment_length], None)
+                    if len(terms) >= MAX_QUERY_TERMS:
+                        break
+                if len(terms) >= MAX_QUERY_TERMS:
+                    break
+        if len(terms) >= MAX_QUERY_TERMS:
+            break
+    return " ".join(list(terms)[:MAX_QUERY_TERMS])
+
+
 def question_query(question: str) -> tuple[str, str, str | None]:
     document, remaining, year = query_parts(question)
     while match := LOCATOR_LEAD.match(remaining):
@@ -128,6 +157,13 @@ def question_query(question: str) -> tuple[str, str, str | None]:
             return " ".join(part for part in (document, labels.pop()) if part), document, year
     terms = QUERY_CUES.sub(" ", remaining.removeprefix("把"))
     terms = " ".join(terms.strip(" ，,：:。.？?").split())
+    if not document:
+        mentioned_documents = list(dict.fromkeys(DOCUMENT_MENTION.findall(terms)))
+        if len(mentioned_documents) == 1:
+            document = mentioned_documents[0]
+            terms = terms.replace(document, " ").strip()
+    if not DOCUMENT_METADATA.search(terms) and any(len(term) > 8 for term in terms.split()):
+        terms = topical_keywords(terms) or terms
     return " ".join(part for part in (document, terms) if part) or question, document, year
 
 
@@ -147,8 +183,8 @@ def lookup_question(upstreams: Upstreams, snapshot: Snapshot, question: str, que
             question, query, candidates, clarification, choices=tuple(result.choices),
             document_id=document_id, version_id=version_id,
         )
-    elif not candidates:
-        clarification = next((prompt for pattern, prompt in CONTEXT_RULES if pattern.search(question)), None)
+    rules = UNRESOLVED_REFERENCE_RULES if candidates else (*UNRESOLVED_REFERENCE_RULES, *CONTEXT_RULES)
+    clarification = next((prompt for pattern, prompt in rules if pattern.search(question)), None)
     return RetrievedQuestion(question, query, candidates, clarification, document_id=document_id, version_id=version_id)
 
 
