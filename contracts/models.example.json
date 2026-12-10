@@ -7,8 +7,8 @@
     "path": "/v1/models",
     "response": {
       "models": [
-        { "id": "qwen-plus", "label": "通义千问（云端）", "kind": "cloud", "status": "available" },
-        { "id": "deepseek-chat", "label": "DeepSeek（云端）", "kind": "cloud", "status": "missing_key" },
+        { "id": "qwen-plus", "label": "通义千问（云端）", "kind": "cloud", "status": "available", "web_search": true },
+        { "id": "deepseek-chat", "label": "DeepSeek（云端）", "kind": "cloud", "status": "missing_key", "web_search": true },
         { "id": "qwen3-14b", "label": "Qwen3-14B 原版", "kind": "local", "status": "available" },
         { "id": "qwen3-14b-atc-sft", "label": "Qwen3-14B 空管微调版", "kind": "sft", "status": "unreachable" },
         { "id": "mock", "label": "模拟模型（联调用）", "kind": "mock", "status": "available" }
@@ -33,6 +33,21 @@
       "content": "空中交通服务包括空中交通管制服务、飞行情报服务和告警服务 [KGZ-2022-005-001]。",
       "latency_ms": 1830,
       "usage": { "prompt_tokens": 412, "completion_tokens": 58 }
+    }
+  },
+  "web_chat": {
+    "method": "POST",
+    "path": "/v1/web-chat",
+    "request": { "model": "deepseek-chat", "question": "光合作用是什么？" },
+    "response": {
+      "call_id": "8e9c1a2b7d4e",
+      "actual_model": "deepseek-chat",
+      "upstream_model": "deepseek-flash",
+      "content": "示例回答",
+      "latency_ms": 1830,
+      "usage": null,
+      "searched": true,
+      "sources": [{ "title": "示例来源", "url": "https://example.org/" }]
     }
   },
   "session_fields": {

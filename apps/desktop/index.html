@@ -6,25 +6,12 @@
 <link rel="stylesheet" href="/reader.css">
 </head>
 <body>
-<header class="mast"><div class="wordmark"><i aria-hidden="true"></i>空管知识工作台</div><nav aria-label="工作台导航"><a href="#reading">法规阅读</a><button id="open-lab" type="button">联调会话 <span aria-hidden="true">↗</span></button></nav></header>
-<main>
-<div class="cover"><img src="/assets/tower-at-dawn.webp" alt="晨光中，客机从机场塔台旁的天空飞过。航空场景插图。" fetchpriority="high"><div class="cover-copy"><p lang="en">AIR TRAFFIC READER</p><h1>引文阅读台</h1><div class="cover-deck">空中交通管理规则 <span>/</span> 总则选读</div></div></div>
-<div class="spread" id="reading"><aside class="contents"><h2><span>阅读目录</span><span aria-hidden="true">↓</span></h2>
-<button data-issue="services" aria-current="page">服务与管制 <small>第五、六条</small></button>
-<button data-issue="management">空管的职责范围 <small>第四条</small></button>
-</aside>
-<section class="reader" aria-labelledby="reader-title"><div class="rubric"><span class="redline"></span><span id="section-name">法规选读</span></div><h2 id="reader-title">空中交通服务，<br>如何区分？</h2>
-<p class="byline" id="reader-meta">《民用航空空中交通管理规则》</p><div id="answers" aria-live="polite"></div>
-</section></div></main>
-<dialog id="lab" aria-labelledby="lab-title"><div class="lab-inner">
-<button class="close" aria-label="关闭联调会话" autofocus>×</button><p class="rubric">开发联调</p><h2 id="lab-title">模型联调</h2>
-<form id="gateway-form">
-<label for="gateway-model">网关模型</label><div class="gateway-menu"><select id="gateway-model" disabled><option value="">正在读取模型…</option></select><button type="button" id="refresh-models">刷新</button></div>
-<p id="gateway-status" class="source-meta" role="status"></p>
-<label for="gateway-question">测试消息</label><textarea id="gateway-question" rows="2" required>请确认已收到阅读台的联调请求。</textarea>
-<button type="submit" id="gateway-send" disabled>发送测试消息</button>
-</form>
-<div id="gateway-reply" role="status" aria-live="polite"></div>
-<details class="offline-lab"><summary>离线证据示例</summary><p id="question">正在加载…</p><button type="button" id="run" disabled>运行示例</button><p id="model" aria-live="polite"></p><div id="lab-answers"></div><details><summary>会话与查证记录</summary><p id="history">尚无运行记录</p><ol id="events"></ol></details></details>
-</div></dialog>
+<header class="mast"><a class="brand" href="#top"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><path d="m2 15 19-10-6 14-2-6-11 2zM13 13l8-8"/></svg><span>空管知识工作台</span></a><nav aria-label="导航"><a class="icon" href="#reading" aria-label="前往阅读" title="阅读"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5c3-1 6-.6 9 1.5C15 4.4 18 4 21 5v14c-3-1-6-.6-9 1.5C9 18.4 6 18 3 19zM12 7v13"/></svg></a><button class="icon" id="open-lab" aria-label="回答方式" title="回答方式"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h6m4 0h6M4 16h10m4 0h2"/><circle cx="12" cy="8" r="2"/><circle cx="16" cy="16" r="2"/></svg></button></nav></header>
+<main id="top"><section class="cover" aria-labelledby="page-title"><img src="/assets/tower-at-dawn.webp" alt="晨光里的机场塔台和起飞的客机" fetchpriority="high"><div class="hero-inner"><h1 id="page-title">引文阅读台</h1><form id="source-search" role="search"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="10" r="6"/><path d="m15 15 5 5"/></svg><input id="source-query" type="search" aria-label="搜索条号或关键词" placeholder="搜索条号或关键词" required maxlength="200" autocomplete="off"><button aria-label="搜索" title="搜索"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></button></form></div></section>
+<nav class="work-tabs" aria-label="工作区"><button type="button" data-view="laws" aria-pressed="true"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 4h6l2 2 2-2h6v14h-6l-2 2-2-2H4z M12 6v13"/></svg><span>查法规</span></button><button type="button" data-view="ask" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 4h18v13H9l-5 4v-4H3z M7 9h10 M7 12h6"/></svg><span>问问题</span></button><button type="button" data-view="proof" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M7 3h10l3 3v15H5V3z M8 13l3 3 6-7"/></svg><span>核对依据</span></button><button type="button" data-view="topics" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6h7l2 3h9v11H3z"/></svg><span>整理专题</span></button></nav>
+<section class="desk" id="reading" aria-labelledby="desk-title"><div class="desk-head"><h2 id="desk-title">法规目录</h2><small id="desk-meta"></small></div><div id="desk-body" aria-live="polite"></div></section></main>
+<dialog id="model-choice" aria-labelledby="model-title"><div class="lab-inner">
+<button class="close" aria-label="关闭" autofocus>×</button><h2 id="model-title">回答方式</h2>
+<label for="gateway-model">选择方式</label><div class="gateway-menu"><select id="gateway-model" disabled><option value="">正在读取…</option></select><button id="refresh-models" type="button">刷新</button></div>
+<p id="model-hint" role="status"></p></div></dialog>
 <script type="module" src="/ui.js"></script></body></html>

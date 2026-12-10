@@ -5,7 +5,7 @@ The error shape matches the knowledge base (database/atc_kb): {"error": {"code",
 
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, ValidationError
 
 
 ModelKind = Literal["cloud", "local", "sft", "mock"]
@@ -25,6 +25,7 @@ class ModelInfo(ContractModel):
     label: str
     kind: ModelKind
     status: ModelStatus
+    web_search: bool = False
 
 
 class ModelsResponse(ContractModel):
@@ -43,6 +44,11 @@ class ChatRequest(ContractModel):
     max_tokens: Annotated[int, Field(ge=1, le=8192)] | None = None
 
 
+class WebQuestion(ContractModel):
+    model: ModelId
+    question: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=2048)]
+
+
 class Usage(ContractModel):
     prompt_tokens: int | None = None
     completion_tokens: int | None = None
@@ -54,6 +60,17 @@ class ChatResponse(ContractModel):
     content: str
     latency_ms: int
     usage: Usage | None = None
+
+
+class WebSource(ContractModel):
+    title: str
+    url: str
+
+
+class WebAnswer(ChatResponse):
+    upstream_model: str
+    searched: bool
+    sources: tuple[WebSource, ...]
 
 
 class FieldIssue(ContractModel):

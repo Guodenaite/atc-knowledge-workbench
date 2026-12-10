@@ -22,18 +22,20 @@ provider = "openai_compatible"
 base_url = "https://dashscope.aliyuncs.com/compatible-mode/v1"
 model = "qwen-plus"
 api_key_env = "DASHSCOPE_API_KEY"
+web_search = "dashscope"
 
 [[models]]
 id = "deepseek-chat"
 label = "DeepSeek（云端）"
 kind = "cloud"
 provider = "openai_compatible"
-base_url = "https://api.deepseek.com/v1"
-model = "deepseek-chat"
+base_url = "https://api.deepseek.com"
+model = "deepseek-flash"
 api_key_env = "DEEPSEEK_API_KEY"
+web_search = "deepseek"
 
-# 实验室服务器上的 vLLM，经 SSH 隧道映射到本机 8000 端口：
-#   ssh -N -L 8000:localhost:8000 root@<SSH 地址> -p <SSH 端口>
+# 实验室服务器上的 vLLM，经 SSH 隧道映射到本机 8000 端口（连接方法见 README「连接实验室模型」）：
+#   ssh -N -L 8000:127.0.0.1:8000 -i $HOME\.ssh\atc_lab atcguest@<SSH 地址> -p <SSH 端口>
 # vLLM 启动时 --served-model-name qwen3-14b，并用 --lora-modules qwen3-14b-atc-sft=<适配器目录> 挂上微调版。
 [[models]]
 id = "qwen3-14b"
@@ -48,7 +50,7 @@ extra_body = { chat_template_kwargs = { enable_thinking = false } }
 
 [[models]]
 id = "qwen3-14b-atc-sft"
-label = "Qwen3-14B 空管微调版"
+label = "Qwen3-14B 空管微调版 v1.1"
 kind = "sft"
 provider = "openai_compatible"
 base_url = "http://127.0.0.1:8000/v1"

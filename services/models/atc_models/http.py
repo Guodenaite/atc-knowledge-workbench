@@ -2,15 +2,17 @@
 
 import json
 import re
+from typing import TypeVar
 
 from pydantic import BaseModel, ValidationError
 from wsgiref.types import StartResponse, WSGIApplication, WSGIEnvironment
 
-from .contracts import ChatRequest, GatewayError, field_issues
+from .contracts import ChatRequest, GatewayError, WebQuestion, field_issues
 from .service import Gateway
 
 
 MAX_JSON_BYTES = 1_000_000
+RequestModel = TypeVar("RequestModel", bound=BaseModel)
 
 ERROR_STATUS = {
     "invalid_request": "400 Bad Request",
@@ -29,7 +31,7 @@ ERROR_STATUS = {
     "upstream_timeout": "504 Gateway Timeout",
 }
 
-ROUTES = {"/v1/models": "GET", "/v1/chat": "POST", "/health": "GET"}
+ROUTES = {"/v1/models": "GET", "/v1/chat": "POST", "/v1/web-chat": "POST", "/health": "GET"}
 
 # The desktop webview and local previews may call the gateway; arbitrary web pages may not,
 # because the gateway spends the user's API credit.
@@ -47,7 +49,7 @@ def cors_headers(origin: str | None) -> list[tuple[str, str]]:
     ]
 
 
-def read_chat(environ: WSGIEnvironment) -> ChatRequest:
+def read_request(environ: WSGIEnvironment, schema: type[RequestModel]) -> RequestModel:
     content_type = environ.get("CONTENT_TYPE", "").partition(";")[0].strip().lower()
     if content_type != "application/json":
         raise GatewayError("unsupported_media_type", "请求体需使用 application/json")
@@ -60,7 +62,7 @@ def read_chat(environ: WSGIEnvironment) -> ChatRequest:
     if size > MAX_JSON_BYTES:
         raise GatewayError("request_too_large", f"请求体超过 {MAX_JSON_BYTES} 字节")
     try:
-        return ChatRequest.model_validate_json(environ["wsgi.input"].read(size))
+        return schema.model_validate_json(environ["wsgi.input"].read(size))
     except ValidationError as error:
         raise GatewayError("invalid_request", "请求字段校验失败", field_issues(error)) from None
 
@@ -89,7 +91,9 @@ def create_app(gateway: Gateway) -> WSGIApplication:
             if path == "/v1/models":
                 payload = gateway.list_models()
             elif path == "/v1/chat":
-                payload = gateway.chat(read_chat(environ))
+                payload = gateway.chat(read_request(environ, ChatRequest))
+            elif path == "/v1/web-chat":
+                payload = gateway.ask_web(read_request(environ, WebQuestion))
             else:
                 payload = {"status": "ok"}
             status = "200 OK"

@@ -5,6 +5,7 @@ Qwen (DashScope), DeepSeek, vLLM and Ollama all expose the OpenAI-compatible
 answers locally so the agent and desktop can work before any real model is up.
 """
 
+from contextlib import contextmanager
 from dataclasses import dataclass
 import json
 import re
@@ -73,6 +74,29 @@ def is_timeout(error: BaseException) -> bool:
     return isinstance(reason, (TimeoutError, socket.timeout))
 
 
+@contextmanager
+def upstream_response(spec: ModelSpec, request: Request):
+    try:
+        with open_url(request, spec.timeout_seconds) as response:
+            yield response
+    except HTTPError as error:
+        detail = upstream_message(error)
+        token = (request.get_header("Authorization") or "").removeprefix("Bearer ")
+        if token:
+            detail = detail.replace(token, "[已隐藏]")
+        if error.code in (401, 403):
+            raise GatewayError("auth_failed", f"{spec.label} 拒绝了密钥（HTTP {error.code}）：{detail}") from None
+        if error.code == 429:
+            raise GatewayError("rate_limited", f"{spec.label} 调用过于频繁或额度不足：{detail}") from None
+        raise GatewayError("upstream_error", f"{spec.label} 返回 HTTP {error.code}：{detail}") from None
+    except (URLError, OSError) as error:
+        if is_timeout(error):
+            raise GatewayError("upstream_timeout", f"{spec.label} 超过 {spec.timeout_seconds:g} 秒未响应") from None
+        raise GatewayError("unavailable", f"无法连接 {spec.label} 服务") from None
+    except ValueError:
+        raise GatewayError("bad_response", f"{spec.label} 返回的不是有效 JSON") from None
+
+
 def openai_chat(spec: ModelSpec, api_key: str | None, request: ChatRequest) -> UpstreamResult:
     body: dict[str, Any] = {
         **spec.extra_body,
@@ -91,22 +115,8 @@ def openai_chat(spec: ModelSpec, api_key: str | None, request: ChatRequest) -> U
         headers=headers_for(api_key),
         method="POST",
     )
-    try:
-        with open_url(upstream, spec.timeout_seconds) as response:
-            data = json.loads(response.read().decode("utf-8"))
-    except HTTPError as error:
-        detail = upstream_message(error)
-        if error.code in (401, 403):
-            raise GatewayError("auth_failed", f"{spec.label} 拒绝了密钥（HTTP {error.code}）：{detail}") from None
-        if error.code == 429:
-            raise GatewayError("rate_limited", f"{spec.label} 调用过于频繁或额度不足：{detail}") from None
-        raise GatewayError("upstream_error", f"{spec.label} 返回 HTTP {error.code}：{detail}") from None
-    except (URLError, OSError) as error:
-        if is_timeout(error):
-            raise GatewayError("upstream_timeout", f"{spec.label} 超过 {spec.timeout_seconds:g} 秒未响应") from None
-        raise GatewayError("unavailable", f"无法连接 {spec.label}（{spec.base_url}）") from None
-    except ValueError:
-        raise GatewayError("bad_response", f"{spec.label} 返回的不是有效 JSON") from None
+    with upstream_response(spec, upstream) as response:
+        data = json.load(response)
 
     try:
         content = data["choices"][0]["message"]["content"]
