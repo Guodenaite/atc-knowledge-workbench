@@ -48,7 +48,7 @@ extra_body = { chat_template_kwargs = { enable_thinking = false } }
 
 [[models]]
 id = "qwen3-14b-atc-sft"
-label = "Qwen3-14B 空管微调版"
+label = "Qwen3-14B 空管微调版 v1.1"
 kind = "sft"
 provider = "openai_compatible"
 base_url = "http://127.0.0.1:8000/v1"

@@ -10,7 +10,7 @@
         { "id": "qwen-plus", "label": "通义千问（云端）", "kind": "cloud", "status": "available" },
         { "id": "deepseek-chat", "label": "DeepSeek（云端）", "kind": "cloud", "status": "missing_key" },
         { "id": "qwen3-14b", "label": "Qwen3-14B 原版", "kind": "local", "status": "available" },
-        { "id": "qwen3-14b-atc-sft", "label": "Qwen3-14B 空管微调版", "kind": "sft", "status": "unreachable" },
+        { "id": "qwen3-14b-atc-sft", "label": "Qwen3-14B 空管微调版 v1.1", "kind": "sft", "status": "unreachable" },
         { "id": "mock", "label": "模拟模型（联调用）", "kind": "mock", "status": "available" }
       ]
     }
