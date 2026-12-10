@@ -57,6 +57,9 @@ def main() -> None:
         capped = ask(RELATED + "空管规则第5条及其关联条款分别有什么规定？", True)
         natural = ask("请查阅空管规则，指出哪条正文提到区域管制服务？")
         long_topic = ask("我想弄清空管规则里的机场、进近和区域管制服务分别如何划分")
+        empty_first = ask("空管规则 区域管制服务概念")
+        topical_retry = ask("空管规则 区域管制服务概念", True)
+        no_exact_article = ask("民航法第999条？", True)
         exact_version = ask("请查询2022年修正版空管规则第６条", True)
         wrong_version = ask("空管规则2020年修正版第六条", True)
 
@@ -98,6 +101,13 @@ def main() -> None:
     assert "KGZ-2022-006-001" in natural["answers"][0]["evidence_ids"]
     assert natural["events"][0]["query"] == "空管规则 区域管制服务"
     assert "KGZ-2022-006-001" in long_topic["events"][0]["evidence_ids"]
+    assert empty_first["followup_count"] == 0 and not empty_first["evidence"]
+    assert topical_retry["events"][0] == empty_first["events"][0]
+    retry, = (entry for entry in topical_retry["events"] if entry["type"] == "follow_up")
+    assert retry["action"] == "search" and retry["query"] != retry["first_pass_query"]
+    assert retry["query"].startswith("空管规则 ") and topical_retry["followup_count"] == 1
+    assert "KGZ-2022-006-001" in retry["evidence_ids"]
+    assert no_exact_article["followup_count"] == 0 and not no_exact_article["evidence"]
     assert {"KGZ-2022"} == {entry["version"]["version_id"] for entry in exact_version["evidence"]}
     assert not wrong_version["evidence"] and wrong_version["followup_count"] == 0
     assert continued["answers"][0]["evidence_ids"] == ["MHL-2025-031-001"]
@@ -111,6 +121,7 @@ def main() -> None:
             "single-pass": first, "followup-off": disabled, "followup-on": enabled,
             "needs-input": clarification, "insufficient": missing, "version-followup": version,
             "natural-query": natural, "long-topic-query": long_topic,
+            "topical-retry-off": empty_first, "topical-retry-on": topical_retry,
             "explicit-version": exact_version, "missing-version": wrong_version,
             "ambiguous-article": ambiguous_in_context, "clarify-request": clarify_request, "clarify-result": continued,
         }.items():
