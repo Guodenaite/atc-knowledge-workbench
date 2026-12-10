@@ -45,3 +45,5 @@ dialog{width:min(540px,94vw);max-height:88vh;background:var(--paper);color:var(-
 .graph-endpoints{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:14px}
 .graph-endpoints span{background:var(--paper);border:1px solid var(--rule);padding:3px 6px;overflow-wrap:anywhere}
 @media(max-width:620px){.work-tabs button{flex-direction:column;gap:5px}.volumes{grid-template-columns:1fr;gap:12px}.work-tabs{width:96%}.desk{padding-top:24px}.desk-head{gap:6px}.save-note input{min-width:0;width:100%}}
+
+#model-choice{width:min(420px,92vw)}#model-choice label{margin:15px 0 6px}#model-choice select{min-width:0;flex:1}#model-hint{font-size:14px;color:var(--quiet);margin:12px 0 0}

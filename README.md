@@ -52,7 +52,7 @@ python -m pip install -r requirements.txt
 python -m uvicorn app:app --host 127.0.0.1 --port 8767
 ```
 
-进入「问问题」，输入自由问题或点选问例，均会调用 Agent。默认优先选择 mock，可在「模型设置」切换到网关显示可用的模型。勾选「证据不足时补查一次」会允许一次定向补查。回答区显示所选模型、实际模型和补查次数。展开「查证过程」可核对调用编号，展开「证据图谱」可点开连线的原文。mock 返回可核对的候选原文，结论待真实模型验证。
+在「回答方式」选择仅查原文或可用的生成式问答。进入「问问题」后，输入问题或点选问例，必要时勾选「同时查阅关联条款」。来源不足时可读相关原文，点击「查看出处」核对或保存。模型服务的校内验证由 7 号负责。
 
 默认使用 v2 快照。预览服务器的 `ATC_KB_URL`、`ATC_MODELS_URL`、`ATC_AGENT_URL` 分别配置知识库、网关、Agent 的服务地址。切换快照时设置 `ATC_SNAPSHOT_ID`，并确保知识库服务和仓库中的 `database/snapshots/<快照 ID>/source-bundle.json` 均包含该快照。
 
@@ -66,6 +66,4 @@ python -m pip install .
 python -B -m atc_models serve
 ```
 
-点击页面右上角的模型设置图标。菜单从本机 `127.0.0.1:8766/v1/models` 读取，优先选中可用的 mock。点击“发送测试消息”会向 `POST /v1/chat` 提交本次所选模型和消息。展开“调用详情”可查看网关返回的实际模型、耗时与调用编号。凭编号可在 `~/.atc-workbench/logs/model-calls.jsonl` 对照调用。缺密钥或不可达的选项显示原因。网关启动或配置变更后点击“刷新”。
-
-“查看演示会话”展示模拟证据和缺口处理，独立于网关响应。按 Esc 回到阅读页。
+回答方式读取模型菜单。安装版的诊断与校内验收步骤见 [7 号 Windows 验收说明](packaging/windows/README.md)。
