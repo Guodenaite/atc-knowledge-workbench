@@ -1,0 +1,86 @@
+"""Build the Windows x64 acceptance installer using a dedicated Python 3.12 venv."""
+import argparse
+from importlib import metadata
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tempfile
+import zipfile
+import urllib.request
+
+ROOT = Path(__file__).resolve().parents[2]
+HERE = Path(__file__).resolve().parent
+SNAP = "atc-role1-full-20261208-v2"
+
+def tree(src, dst):
+    shutil.copytree(src, dst, ignore=shutil.ignore_patterns("__pycache__", "*.pyc", "site-packages"))
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--output", type=Path, required=True)
+    args = parser.parse_args()
+    if os.name != "nt" or sys.version_info[:2] != (3,12) or sys.prefix == sys.base_prefix or sys.maxsize <= 2**32:
+        parser.error("Use a dedicated Windows x64 Python 3.12 venv with services/agent/requirements.txt installed")
+    # Resolve the dependency closure instead of copying unrelated packages from the builder.
+    from packaging.requirements import Requirement
+    from packaging.utils import canonicalize_name
+    todo = ["pydantic","uvicorn","httpx","langgraph","fastapi"]
+    packages = {}
+    while todo:
+        dist = metadata.distribution(todo.pop())
+        name = canonicalize_name(dist.metadata["Name"])
+        if name in packages: continue
+        packages[name] = dist
+        for raw in dist.requires or ():
+            req = Requirement(raw)
+            if req.marker is None or req.marker.evaluate({"extra":""}): todo.append(req.name)
+    rev = subprocess.check_output(["git","rev-parse","--short=12","HEAD"],cwd=ROOT,text=True).strip()
+    args.output.mkdir(parents=True,exist_ok=True)
+    with tempfile.TemporaryDirectory() as temp:
+        work = Path(temp)
+        dest = work/"payload"
+        runtime = dest/"runtime"/"python"
+        runtime.mkdir(parents=True)
+        base = Path(sys.base_prefix)
+        for path in [base/"python.exe",base/"pythonw.exe",base/"LICENSE.txt",*base.glob("*.dll")]:
+            shutil.copy2(path,runtime/path.name)
+        tree(base/"Lib",runtime/"Lib")
+        tree(base/"DLLs",runtime/"DLLs")
+        site = runtime/"Lib"/"site-packages"
+        for dist in packages.values():
+            for file in dist.files or ():
+                if ".." in file.parts or "__pycache__" in file.parts or file.suffix==".pyc": continue
+                target = site/file
+                target.parent.mkdir(parents=True,exist_ok=True)
+                shutil.copyfile(dist.locate_file(file),target)
+        (runtime/"python312._pth").write_text("Lib\nDLLs\n.\nLib/site-packages\n../../database\n../../services/models\n../../services/agent\n",encoding="ascii")
+        node = shutil.which("node")
+        if not node: raise RuntimeError("Node.js is required on the build machine")
+        shutil.copyfile(node,dest/"runtime/node.exe")
+        node_version = subprocess.check_output([node,"-v"],text=True).strip()
+        with urllib.request.urlopen(f"https://raw.githubusercontent.com/nodejs/node/{node_version}/LICENSE",timeout=30) as response:
+            (dest/"runtime/NODE-LICENSE.txt").write_bytes(response.read())
+        for folder in ["apps/desktop","database/atc_kb","services/models/atc_models"]:
+            tree(ROOT/folder,dest/folder)
+        for source in (ROOT/"services/agent").glob("*.py"):
+            target = dest/"services/agent"/source.name
+            target.parent.mkdir(parents=True,exist_ok=True)
+            shutil.copyfile(source,target)
+        for file in ["services/models/models.toml","contracts/session.example.json","data/samples/data/atc-sft-v1.0.jsonl", *[f"database/snapshots/{SNAP}/{f}" for f in ("catalog.sqlite3","source-bundle.json")]]:
+            target=dest/file
+            target.parent.mkdir(parents=True,exist_ok=True)
+            shutil.copyfile(ROOT/file,target)
+        shutil.copyfile(HERE/"launcher.py",dest/"launcher.py")
+        (dest/"build.json").write_text(json.dumps({"commit":rev,"python":sys.version.split()[0],"node":subprocess.check_output([node,"-v"],text=True).strip(),"packages":{n:d.version for n,d in sorted(packages.items())}},indent=2))
+        archive=work/"payload.zip"
+        with zipfile.ZipFile(archive,"w",zipfile.ZIP_DEFLATED,compresslevel=5) as z:
+            for file in sorted(dest.rglob("*")):
+                if file.is_file(): z.write(file,file.relative_to(dest))
+        compiler=Path(os.environ["WINDIR"])/"Microsoft.NET/Framework64/v4.0.30319/csc.exe"
+        out=args.output.resolve()/f"ATC-Workbench-{rev}-win-x64-setup.exe"
+        subprocess.run([str(compiler),"/nologo","/target:winexe","/platform:x64","/codepage:65001","/r:System.Windows.Forms.dll","/r:System.IO.Compression.FileSystem.dll","/r:System.IO.Compression.dll","/r:Microsoft.CSharp.dll","/resource:"+str(archive)+",payload","/out:"+str(out),str(HERE/"Setup.cs")],check=True)
+        print(out)
+if __name__=="__main__": main()
