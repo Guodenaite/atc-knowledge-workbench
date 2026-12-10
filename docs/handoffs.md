@@ -119,3 +119,11 @@ python -B -m atc_models serve
 - **7 号**：复核 12 条追问题的人工判断。如需同一服务对比两版，请求时 `model` 分别填 `qwen3-14b-atc-sft` 与 `qwen3-14b-atc-sft-v1.0`；`qwen3-14b-atc-sft-v1.0` 不在网关菜单中，要直接调用 vLLM 接口。
 - 云端 `qwen-plus`：4 号本机配置 `DASHSCOPE_API_KEY` 后调用成功，调用编号 `85a7440bcdb1`，耗时 16.1 秒，生成 712 个 token，日志中 `returned_upstream_model` 为 `qwen-plus`。`deepseek-chat` 尚未用真实密钥验证。云端密钥各自配置在本机，不经仓库传递。
 - 已知缺口：服务器网络盘 `/private` 今日列目录、打开文件严重卡顿，环境、模型与输出改放本地盘 `/root/atc`，容器重建后需按训练 README 恢复；`R3-0067` 仍直接作答；回答正误尚未按 3 号评分口径评分。
+
+## Windows x64 验收候选包 · 6 → 7
+
+构建提交 `c3d248bb9b2b`，整合 4 号 `129c71d` 与 5 号 `41e0bd0`。安装文件为 `ATC-Workbench-c3d248bb9b2b-win-x64-setup.exe`，66,316,800 字节。SHA-256 为 `a29a86d47c81b346a6b7a10e806a2f8a089e89e3388444fe33762fa055678e3c`。[安装、复跑与已知条件](../packaging/windows/README.md)
+
+构建机使用安装器完成每用户安装。测试进程的 PATH 只保留 Windows 系统目录。随包自检通过，运行编号 `92e225fe419844439dfa7ba52a01404f`。通过开始菜单快捷方式启动实际 WinForms/WebView2 窗口，使用 mock 查民航法第三十一条并沿关联补查，运行编号 `a07533cdf8c346cdacf47132d990df75`。图谱连线打开了该会话的第三十四条原文，保存的专题在关闭窗口、重启应用后仍可读。关闭后 4196 端口和随包子进程均已释放。
+
+7 号请在无开发工具的 Windows x64 电脑上独立复验，记录 Windows、WebView2 版本、安装包哈希、复跑编号和失败项。实验室基座与 v1.1 的桌面端真实推理留作单独验收项：本次构建机到实验室的私网路由未通，尚未取得模型回答。开启校园 VPN/校内可达链路后，在同一题、同一快照下切换两个模型并核对逐句引用。
