@@ -9,6 +9,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
 from contracts import ChatRequest, ClarifyRequest
+from public_search import PublicSearchRequest, PublicSearchResult, search_public_sources
 from upstream import MODEL_TEMPERATURE, SEARCH_TOP_K, ServiceError, Upstreams
 from workflow import workflow
 
@@ -52,6 +53,11 @@ def clarify(request: ClarifyRequest) -> dict:
     return run_chat(request)
 
 
+@app.post("/v1/agent/public-search", summary="查交通运输部公开规章及原文")
+def public_search(request: PublicSearchRequest) -> PublicSearchResult:
+    return search_public_sources(request)
+
+
 def run_chat(request: ChatRequest) -> dict:
     started = perf_counter()
     with httpx.Client(trust_env=False) as client:
@@ -60,7 +66,8 @@ def run_chat(request: ChatRequest) -> dict:
             os.getenv("ATC_KB_URL", "http://127.0.0.1:8765").rstrip("/"),
             os.getenv("ATC_MODELS_URL", "http://127.0.0.1:8766").rstrip("/"),
         )
-        result = workflow.invoke({"request": request, "upstreams": upstreams})
+        auto_web = os.getenv("ATC_AUTO_WEB_SEARCH", "1") == "1"
+        result = workflow.invoke({"request": request, "upstreams": upstreams, "auto_web": auto_web})
     counts = upstreams.request_counts
     return {
         **result["session"],
