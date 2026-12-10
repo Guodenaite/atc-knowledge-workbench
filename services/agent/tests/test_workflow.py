@@ -71,6 +71,39 @@ class WorkflowTest(unittest.TestCase):
         self.assertIn("应急预案", keyword_query("空管规则要求管制单位如何建立应急预案？").split())
         self.assertEqual(keyword_query("空中交通服务包括哪几类？"), "空中交通服务 包括")
 
+    def test_keeps_airspace_terms_and_contextual_effective_date_scope(self) -> None:
+        self.assertEqual(keyword_query("空管规则怎样划设空域，需要考虑哪些因素？").split()[:3],
+                         ["空管规则", "划设", "空域"])
+        query, document, year = question_query("会议纪要提到2025 年修订的民航法，哪一天开始施行？")
+        self.assertEqual((document, year), ("民航法", "2025"))
+        self.assertIn("施行", query.split())
+        _, _, compared_year = question_query("请比较2010年修订的民航法与2025年修订的民航法的施行日期")
+        self.assertIsNone(compared_year)
+
+    def test_factor_match_is_weak_only_without_informative_words(self) -> None:
+        kb = Mock()
+        for terms, weak in ((["因素"], True), (["因素", "空域"], False)):
+            with self.subTest(terms=terms):
+                kb.search.return_value = SearchResult(hits=[Hit(evidence=LEAD, match=HitMatch(text_terms=terms))])
+                item = lookup_question(kb, SNAPSHOT, "空管规则下的航路设计因素", "空管规则 航路设计 因素")
+                self.assertEqual(item.weak_matches, weak)
+                request = ChatRequest(question=item.question, selected_model="test", snapshot_id=SNAPSHOT.snapshot_id,
+                                      enable_followup=True)
+                decision = choose_followup({"request": request, "retrieved": [item], "drafts": {}})
+                self.assertEqual(decision["events"][0]["reason"], "weak_initial_lookup" if weak else "no_distinct_query")
+
+    def test_short_retry_keeps_meaningful_words_and_does_not_split_protected_term(self) -> None:
+        for question, first, target in (
+            ("民航法 零散表述应急准备义务", "民航法 应急准备 零散表述", "民航法 应急"),
+            ("民航法 区域管制服务", "民航法 区域管制服务", None),
+        ):
+            with self.subTest(question=question):
+                item = RetrievedQuestion(question, first, {}, document_id="MHL", version_id="MHL-2025")
+                request = ChatRequest(question=question, selected_model="test", snapshot_id=SNAPSHOT.snapshot_id,
+                                      enable_followup=True)
+                plan = choose_followup({"request": request, "retrieved": [item], "drafts": {}})["followup"]
+                self.assertEqual(plan.target if plan else None, target)
+
     def test_generic_matches_retry_without_changing_scope_and_do_not_support_answer(self) -> None:
         kb = Mock()
         kb.search.return_value = SearchResult(hits=[
