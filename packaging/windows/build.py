@@ -16,7 +16,10 @@ ROOT = Path(__file__).resolve().parents[2]
 HERE = Path(__file__).resolve().parent
 SNAP = "atc-role1-full-20261208-v2"
 
-def download(url, dest):
+def download(url, dest, local_path=None):
+    if local_path:
+        shutil.copyfile(local_path, dest)
+        return
     subprocess.run(["powershell.exe","-NoProfile","-NonInteractive","-Command",
                     "$ErrorActionPreference='Stop'; $ProgressPreference='SilentlyContinue'; Invoke-WebRequest -UseBasicParsing -Uri $env:ATC_BUILD_URL -OutFile $env:ATC_BUILD_DEST -TimeoutSec 60"],
                    env={**os.environ,"ATC_BUILD_URL":url,"ATC_BUILD_DEST":str(dest)},check=True)
@@ -67,7 +70,7 @@ def main():
         if not node: raise RuntimeError("Node.js is required on the build machine")
         shutil.copyfile(node,dest/"runtime/node.exe")
         node_version = subprocess.check_output([node,"-v"],text=True).strip()
-        download(f"https://raw.githubusercontent.com/nodejs/node/{node_version}/LICENSE",dest/"runtime/NODE-LICENSE.txt")
+        download(f"https://raw.githubusercontent.com/nodejs/node/{node_version}/LICENSE",dest/"runtime/NODE-LICENSE.txt", os.environ.get("ATC_NODE_LICENSE"))
         for folder in ["apps/desktop","database/atc_kb","services/models/atc_models"]:
             tree(ROOT/folder,dest/folder)
         for source in (ROOT/"services/agent").glob("*.py"):
@@ -84,7 +87,7 @@ def main():
         sdk_version = "1.0.2903.40"
         sdk = work/"webview2.nupkg"
         sdk_url = f"https://api.nuget.org/v3-flatcontainer/microsoft.web.webview2/{sdk_version}/microsoft.web.webview2.{sdk_version}.nupkg"
-        download(sdk_url,sdk)
+        download(sdk_url,sdk,os.environ.get("ATC_WEBVIEW2_SDK"))
         if hashlib.sha256(sdk.read_bytes()).hexdigest() != "ef128016dd1e51c59178c827ed5b8aa3322c57afa8675d930f8109505542ad74":
             raise ValueError("WebView2 SDK checksum mismatch")
         with zipfile.ZipFile(sdk) as z:

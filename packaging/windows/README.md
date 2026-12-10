@@ -24,3 +24,5 @@ Get-FileHash "$env:TEMP\atc-release\*.exe" -Algorithm SHA256
 ## 自检与故障记录
 
 安装后从开始菜单快捷方式的“起始位置”打开 PowerShell，执行 `.\runtime\python\python.exe -B .\launcher.py --verify`。自检从安装目录启动三项后端及 UI，通过 UI 的同源接口跑 mock 补查、回读证据，再释放子进程。先关掉正在运行的阅读台以释放固定 UI 端口。排障时查看 `%LOCALAPPDATA%\ATCWorkbench\user\startup.log` 与同目录的 `model-calls.jsonl`。提交给 7 号的验收记录应附安装包哈希、Windows/Edge 版本、模型、运行编号、失败案例。
+
+离线构建可设置 ATC_WEBVIEW2_SDK 指向已下载的匹配 nupkg，设置 ATC_NODE_LICENSE 指向相同 Node 版本的官方 LICENSE。SDK 使用同一校验值验证。
