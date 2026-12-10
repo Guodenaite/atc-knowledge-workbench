@@ -61,6 +61,10 @@ def main() -> None:
         topical_retry = ask("空管规则 区域管制工作概念", True)
         weak_first = ask("空管规则 规定 预案协调机制")
         weak_retry = ask("空管规则 规定 预案协调机制", True)
+        airspace = ask("请查空管规则，怎样划设空域？")
+        effective = ask("请核对版本，2025 年修订的民航法哪天开始施行？")
+        compact_retry = ask("民航法 应急准备义务", True)
+        unmatched_compound = ask("民航法 区域管制服务", True)
         no_exact_article = ask("民航法第999条？", True)
         exact_version = ask("请查询2022年修正版空管规则第６条", True)
         wrong_version = ask("空管规则2020年修正版第六条", True)
@@ -113,6 +117,14 @@ def main() -> None:
     weak_decision, = (entry for entry in weak_retry["events"] if entry["type"] == "followup_decision")
     assert weak_decision["reason"] == "weak_initial_lookup" and weak_retry["followup_count"] == 1
     assert "KGZ-2022-031-001" in weak_retry["answers"][0]["evidence_ids"]
+    airspace_search, = (entry for entry in airspace["events"] if entry["type"] == "search")
+    assert {"划设", "空域"} <= set(airspace_search["query"].split())
+    assert airspace_search["evidence_ids"][0] == "KGZ-2022-079-001"
+    effective_search, = (entry for entry in effective["events"] if entry["type"] == "search")
+    assert effective_search["version_id"] == "MHL-2025" and effective_search["evidence_ids"][0] == "MHL-2025-262-001"
+    compact_event, = (entry for entry in compact_retry["events"] if entry["type"] == "follow_up")
+    assert compact_event["query"] == "民航法 应急" and "MHL-2025-173-001" in compact_event["evidence_ids"]
+    assert unmatched_compound["followup_count"] == 0 and not unmatched_compound["answers"][0]["evidence_ids"]
     assert no_exact_article["followup_count"] == 0 and not no_exact_article["evidence"]
     assert {"KGZ-2022"} == {entry["version"]["version_id"] for entry in exact_version["evidence"]}
     assert not wrong_version["evidence"] and wrong_version["followup_count"] == 0
@@ -129,6 +141,8 @@ def main() -> None:
             "natural-query": natural, "long-topic-query": long_topic,
             "topical-retry-off": empty_first, "topical-retry-on": topical_retry,
             "weak-retry-off": weak_first, "weak-retry-on": weak_retry,
+            "airspace-keywords": airspace, "effective-date-query": effective,
+            "compact-retry": compact_retry, "unmatched-compound": unmatched_compound,
             "explicit-version": exact_version, "missing-version": wrong_version,
             "ambiguous-article": ambiguous_in_context, "clarify-request": clarify_request, "clarify-result": continued,
         }.items():

@@ -27,10 +27,12 @@ ARTICLE_PREFIX = re.compile(rf"第\s*{ARTICLE_NUMERAL}\s*条(?:\s*之\s*{ARTICLE
 ARTICLE_BACKGROUND = re.compile(r"^\s*(?:(?:为|作为)(?:背景|参考)|后\s*[,，；;。])")
 QUERY_LEAD = re.compile(r"^(?:(?:我想|请问|请|帮我|查一下|查阅|查找|查询|根据|依据|按照)\s*)+")
 LOCATOR_LEAD = re.compile(r"^(?:(?:请)?(?:指出|说明|找出|查找)|(?:哪[一]?条|哪项)(?:条款|条文|正文)?(?:中)?(?:提到|规定了?)?)[\s:：,，]*")
-VERSION_QUALIFIER = re.compile(r"^\(?(?P<year>(?:19|20)\d{2})\s*年\s*(?:修订版?|修正版?|版)\)?")
+VERSION_LABEL = r"(?P<year>(?:19|20)\d{2})\s*年\s*(?:修订版?|修正版?|版)"
+VERSION_QUALIFIER = re.compile(rf"^\(?{VERSION_LABEL}\)?")
+VERSION_BEFORE_DOCUMENT = re.compile(rf"{VERSION_LABEL}\s*的?\s*(?={DOCUMENT_NAME})")
 QUERY_CUES = re.compile(
     r"如何(?:划分|分类)?|怎么(?:划分|分类)?|分(?:为)?哪(?:几|些)类|"
-    r"是什么|有哪些|哪(?:几|些)类|什么时候|何时|多少|(?:的定义|如何定义)$"
+    r"是什么|有哪些|哪(?:几|些)类|什么时候|哪(?:一)?[天日](?:开始)?|何时|多少|(?:的定义|如何定义)$"
 )
 KEYWORD_BOUNDARY = re.compile(
     r"(?:请(?:按|根据|依据|查阅)?|分别(?:回答|说明)?|指出|请问|是否|能否|应该|应当|"
@@ -42,12 +44,14 @@ LOOKUP_TOPIC = re.compile(r"航空|飞行|空管|管制|空域|航路|航线|机
 RETRY_FILLER = re.compile(r"(?:条款|条文|规定|规则|本条|指出|出处|查证|核查|列出)")
 DOMAIN_TERMS = re.compile(
     r"空中交通(?:流量管理|管制服务|管理|服务)|机场管制服务|进近管制服务|区域管制服务|"
-    r"飞行情报服务|告警服务|应急预案|管制员执照|管制员|航空人员|飞行计划|飞行间隔|值勤|执勤|酒精"
+    r"飞行情报服务|告警服务|应急预案|应急准备|管制员执照|管制员|航空人员|飞行计划|飞行间隔|"
+    r"空域(?:管理|分类)?|划设|施行|值勤|执勤|酒精"
 )
 GENERIC_MATCH_TERMS = frozenset({
     "条款", "条文", "规定", "规则", "正文", "出处", "查证", "核查", "要求", "负责", "适用",
-    "范围", "情况", "条件", "建立", "影响", "包括", "具体", "依据",
+    "范围", "情况", "条件", "因素", "考虑", "建立", "影响", "包括", "具体", "依据",
 })
+COMPACT_RETRY_TERMS = {"应急准备": "应急"}
 MAX_QUERY_TERMS = 24
 RELATED_CUES = re.compile(r"关联(?:的)?(?:条款|条文|规定)|相关条款|引用(?:的)?条款")
 VERSION_CUES = re.compile(r"版本|修订|施行|生效|发布")
@@ -181,6 +185,10 @@ def question_query(question: str) -> tuple[str, str, str | None]:
         mentioned_documents = list(dict.fromkeys(DOCUMENT_MENTION.findall(terms)))
         if len(mentioned_documents) == 1:
             document = mentioned_documents[0]
+            years = {match["year"] for match in VERSION_BEFORE_DOCUMENT.finditer(terms)}
+            if len(years) == 1:
+                year = years.pop()
+                terms = VERSION_BEFORE_DOCUMENT.sub(" ", terms)
             terms = terms.replace(document, " ").strip()
     if not DOCUMENT_METADATA.search(terms):
         specialized = anchored_keywords(terms)
@@ -406,12 +414,19 @@ def topic_retry(item: RetrievedQuestion, document: str) -> str | None:
     _, topic, _ = query_parts(item.question)
     if document:
         topic = topic.replace(document, " ")
-    terms = anchored_keywords(RETRY_FILLER.sub(" ", topic))
+    topic = RETRY_FILLER.sub(" ", topic)
+    anchors = DOMAIN_TERMS.findall(topic)
+    if any(term in COMPACT_RETRY_TERMS for term in anchors):
+        compact = dict.fromkeys(COMPACT_RETRY_TERMS.get(term, term) for term in anchors)
+        terms = " ".join(list(compact)[:MAX_QUERY_TERMS])
+        return " ".join(part for part in (document, terms) if part)
+    terms = anchored_keywords(topic)
     if terms:
         query = " ".join(part for part in (document, terms) if part)
         if set(query.split()) != set(item.query.split()):
             return query
-    terms = topical_keywords(RETRY_FILLER.sub(" ", topic), fragment_length=2, expand_short=True)
+        return None
+    terms = topical_keywords(topic, fragment_length=2, expand_short=True)
     return " ".join(part for part in (document, terms) if part) if terms else None
 
 
