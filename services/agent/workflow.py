@@ -38,6 +38,8 @@ KEYWORD_BOUNDARY = re.compile(
 )
 CHINESE_RUN = re.compile(r"[\u3400-\u9fff]+")
 DOCUMENT_METADATA = re.compile(r"(?:文件版本|版本信息).*(?:生效|施行|发布)")
+LOOKUP_TOPIC = re.compile(r"航空|飞行|空管|管制|空域|航路|航线|机场|跑道|航班|滑行|适航|进近|法规|条款|条文|规定|规则|本条")
+RETRY_FILLER = re.compile(r"(?:条款|条文|规定|规则|本条|指出|出处|查证|核查|列出)")
 MAX_QUERY_TERMS = 24
 RELATED_CUES = re.compile(r"关联(?:的)?(?:条款|条文|规定)|相关条款|引用(?:的)?条款")
 VERSION_CUES = re.compile(r"版本|修订|施行|生效|发布")
@@ -123,13 +125,13 @@ def query_parts(question: str) -> tuple[str, str, str | None]:
     return prefix[1] if prefix else "", remaining, version["year"] if version else None
 
 
-def topical_keywords(text: str, *, fragment_length: int = 3) -> str:
+def topical_keywords(text: str, *, fragment_length: int = 3, expand_short: bool = False) -> str:
     """Turn long Chinese phrases into bounded terms accepted by the KB's whitespace query."""
     parts = KEYWORD_BOUNDARY.split(text)
     phrases = [part for part in parts if len(part) >= 2]
     terms = dict.fromkeys(part for part in phrases if len(part) <= 8)
     for phrase in phrases:
-        if len(phrase) > 8:
+        if len(phrase) > 8 or (expand_short and len(phrase) > fragment_length):
             for run in CHINESE_RUN.findall(phrase):
                 for offset in range(len(run) - fragment_length + 1):
                     terms.setdefault(run[offset:offset + fragment_length], None)
@@ -174,6 +176,8 @@ def keyword_query(question: str) -> str:
 def lookup_question(upstreams: Upstreams, snapshot: Snapshot, question: str, query: str,
                     *, document_id: str | None = None, version_id: str | None = None) -> RetrievedQuestion:
     result = upstreams.search(snapshot, query, document_id=document_id, version_id=version_id)
+    if isinstance(result, LookupResult) and result.scope and result.scope.document_id:
+        document_id = result.scope.document_id
     candidates = {hit.evidence.evidence_id: hit.evidence for hit in result.hits}
     clarification = None
     if isinstance(result, LookupResult) and result.status == "needs_input":
@@ -269,7 +273,8 @@ def retrieve(state: State) -> dict:
         candidates.update(item.candidates)
         event(events, "search", f"子问 {index} 以「{item.query}」首查，返回 {len(item.candidates)} 条候选证据。",
               list(item.candidates))
-        events[-1].update(subquestion_index=index, original_question=question, query=query, version_id=version_id)
+        events[-1].update(subquestion_index=index, original_question=question, query=query,
+                          document_id=item.document_id, version_id=version_id)
     verified = verified_round(upstreams, snapshot, candidates, [], events)
     items = [replace(item, candidates={key: verified[key] for key in item.candidates}) for item in items]
     return {
@@ -361,27 +366,77 @@ def asks_only_for_source(draft: DraftAnswer | None) -> bool:
     return bool(draft and draft.needs_input and SOURCE_ONLY_REQUEST.fullmatch(draft.needs_input))
 
 
+def topic_retry(item: RetrievedQuestion, document: str) -> str | None:
+    if not document and not LOOKUP_TOPIC.search(item.question):
+        return None
+    _, topic, _ = query_parts(item.question)
+    if document:
+        topic = topic.replace(document, " ")
+    terms = topical_keywords(RETRY_FILLER.sub(" ", topic), fragment_length=2, expand_short=True)
+    return " ".join(part for part in (document, terms) if part) if terms else None
+
+
+def followup_for(index: int, item: RetrievedQuestion, draft: DraftAnswer | None) -> tuple[FollowUp | None, str]:
+    if item.version_missing:
+        return None, "specified_version_missing"
+    source_gap = asks_only_for_source(draft)
+    if item.clarification or (draft and draft.needs_input and not source_gap):
+        return None, "needs_user_input"
+    if RELATED_CUES.search(item.question) and item.candidates:
+        if not related_target_refs(item):
+            lead = next(iter(item.candidates.values()))
+            return FollowUp(index, "relation", lead.clause_id), "related_evidence_missing"
+        return None, "relation_verified"
+    if not source_gap and valid_citations(item, draft):
+        return None, "answer_has_citations"
+    document, primary_term, _ = query_parts(item.query)
+    if not item.candidates and ARTICLE_PREFIX.fullmatch(primary_term):
+        return None, "exact_article_unmatched"
+    if document and not item.version_id and VERSION_CUES.search(item.question) and (draft or not item.candidates):
+        return FollowUp(index, "version", document), "version_evidence_needed"
+
+    if not item.candidates:
+        alternate = topic_retry(item, document)
+        if alternate and set(alternate.split()) != set(item.query.split()):
+            return FollowUp(index, "search", alternate), "empty_initial_lookup"
+    if draft and draft.followup_query:
+        proposed, proposed_document, _ = question_query(draft.followup_query)
+        if not document or proposed_document in (document, ""):
+            if document and not proposed_document:
+                proposed = f"{document} {proposed}"
+            if set(proposed.split()) != set(item.query.split()):
+                return FollowUp(index, "search", proposed), "model_rewrite"
+    return None, "no_distinct_query"
+
+
 def choose_followup(state: State) -> dict:
-    if not state["request"].enable_followup:
-        return {"followup": None}
-    for index, item in enumerate(state["retrieved"], 1):
-        draft = state["drafts"].get(index)
-        source_gap = asks_only_for_source(draft)
-        if item.version_missing or item.clarification or (draft and draft.needs_input and not source_gap):
-            continue
-        if RELATED_CUES.search(item.question) and item.candidates:
-            if not related_target_refs(item):
-                lead = next(iter(item.candidates.values()))
-                return {"followup": FollowUp(index, "relation", lead.clause_id)}
-            continue
-        if not source_gap and valid_citations(item, draft):
-            continue
-        document, _, _ = query_parts(item.question)
-        if document and not item.version_id and VERSION_CUES.search(item.question) and (draft or not item.candidates):
-            return {"followup": FollowUp(index, "version", document)}
-        if draft and draft.followup_query and draft.followup_query != item.query:
-            return {"followup": FollowUp(index, "search", draft.followup_query)}
-    return {"followup": None}
+    enabled = state["request"].enable_followup
+    decisions = [
+        followup_for(index, item, state["drafts"].get(index)) if enabled else (None, "disabled")
+        for index, item in enumerate(state["retrieved"], 1)
+    ]
+    priority = {"relation": 0, "version": 0, "search": 1}
+    chosen = min((plan for plan, _ in decisions if plan), key=lambda plan: priority[plan.action], default=None)
+    events = state.get("events", []).copy()
+    descriptions = {
+        "specified_version_missing": "库中缺少指定版本",
+        "needs_user_input": "需要用户明确范围或条件",
+        "related_evidence_missing": "首查缺关联依据",
+        "relation_verified": "首查已核对关联",
+        "answer_has_citations": "首轮回答已有可回查引用",
+        "exact_article_unmatched": "指定条号未命中",
+        "version_evidence_needed": "需要核对版本依据",
+        "model_rewrite": "模型提出了不同的检索词",
+        "empty_initial_lookup": "首查无候选，生成备选检索词",
+        "no_distinct_query": "没有合适的备选检索词",
+        "disabled": "补查关闭",
+    }
+    for index, (plan, reason) in enumerate(decisions, 1):
+        decision = "selected" if plan and plan == chosen else "budget_exhausted" if plan else "skipped"
+        message = descriptions[reason] + ("，本轮补查预算给了其他子问" if decision == "budget_exhausted" else "")
+        event(events, "followup_decision", f"子问 {index} {message}。", [])
+        events[-1].update(subquestion_index=index, reason=reason, decision=decision)
+    return {"followup": chosen, "events": events}
 
 
 def retrieve_related(upstreams: Upstreams, snapshot: Snapshot, plan: FollowUp,
@@ -431,6 +486,8 @@ def supplement(state: State) -> dict:
 
     added_refs = [key for key in extra if key not in item.candidates]
     event(events, "follow_up", f"子问 {plan.index} {action}，新增 {len(added_refs)} 条已回查原文。", added_refs)
+    events[-1].update(subquestion_index=plan.index, action=plan.action,
+                      first_pass_query=item.query, query=result.query if plan.action != "relation" else None)
     related_refs = list(dict.fromkeys(key for relation in result.relations for key in relation.evidence_ids))
     if plan.action == "relation" and related_refs:
         events[-1]["evidence_ids"] = related_refs

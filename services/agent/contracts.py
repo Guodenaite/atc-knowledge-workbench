@@ -92,9 +92,14 @@ class Choice(BaseModel):
     version_label: str | None = None
 
 
+class LookupScope(BaseModel):
+    document_id: Identifier | None = None
+
+
 class LookupResult(SearchResult):
     status: Literal["matched", "needs_input", "no_match"]
     choices: list[Choice]
+    scope: LookupScope | None = None
 
 
 class SnapshotResult(BaseModel, Generic[T]):

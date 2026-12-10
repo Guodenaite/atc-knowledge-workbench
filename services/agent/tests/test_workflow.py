@@ -119,6 +119,55 @@ class WorkflowTest(unittest.TestCase):
         user_gap = draft.model_copy(update={"needs_input": "请补充机型和对应的官方原文。"})
         self.assertEqual(answer_item(item, user_gap, False)[0], "needs_input")
 
+    def test_empty_scoped_topic_retries_even_without_a_model_rewrite(self) -> None:
+        item = RetrievedQuestion("空管规则 区域管制服务概念", "空管规则 区域管制服务概念", {}, document_id="KGZ")
+        request = ChatRequest(question=item.question, selected_model="test", snapshot_id=SNAPSHOT.snapshot_id,
+                              enable_followup=True)
+        state = {"request": request, "retrieved": [item], "drafts": {}}
+        result = choose_followup(state)
+        plan = result["followup"]
+        self.assertIsNotNone(plan)
+        self.assertEqual(plan.action, "search")
+        self.assertTrue(plan.target.startswith("空管规则 "))
+        self.assertNotEqual(plan.target, item.query)
+        self.assertEqual(result["events"][0]["reason"], "empty_initial_lookup")
+        draft = DraftAnswer(
+            index=1, text="还缺原文", evidence_ids=[], followup_query="区域管制服务定义 正文",
+        )
+        with_model = choose_followup({**state, "drafts": {1: draft}})
+        self.assertEqual(with_model["followup"], plan)
+        state["request"] = request.model_copy(update={"enable_followup": False})
+        self.assertIsNone(choose_followup(state)["followup"])
+
+    def test_empty_exact_reference_and_out_of_domain_question_do_not_broaden(self) -> None:
+        for question, expected in (("民航法第999条", "exact_article_unmatched"), ("火星红色土豆", "no_distinct_query")):
+            with self.subTest(question=question):
+                item = RetrievedQuestion(question, keyword_query(question), {})
+                request = ChatRequest(question=question, selected_model="test", snapshot_id=SNAPSHOT.snapshot_id,
+                                      enable_followup=True)
+                result = choose_followup({"request": request, "retrieved": [item], "drafts": {}})
+                self.assertIsNone(result["followup"])
+                self.assertEqual(result["events"][0]["reason"], expected)
+
+    def test_regulatory_topic_can_retry_without_a_named_document(self) -> None:
+        question = "条款中的设备检查交接要求是什么？"
+        item = RetrievedQuestion(question, keyword_query(question), {})
+        request = ChatRequest(question=question, selected_model="test", snapshot_id=SNAPSHOT.snapshot_id,
+                              enable_followup=True)
+        result = choose_followup({"request": request, "retrieved": [item], "drafts": {}})
+        self.assertEqual(result["followup"].action, "search")
+        self.assertNotIn("条款", result["followup"].target)
+        self.assertEqual(result["events"][0]["reason"], "empty_initial_lookup")
+
+    def test_known_related_clause_takes_budget_over_empty_topic(self) -> None:
+        topic = RetrievedQuestion("空管规则 区域管制服务概念", "空管规则 区域管制服务概念", {})
+        related = RetrievedQuestion(RELATED, "民航法 第31条", {LEAD.evidence_id: LEAD})
+        request = ChatRequest(question=RELATED, selected_model="test", snapshot_id=SNAPSHOT.snapshot_id,
+                              enable_followup=True)
+        result = choose_followup({"request": request, "retrieved": [topic, related], "drafts": {}})
+        self.assertEqual(result["followup"].index, 2)
+        self.assertEqual([event["decision"] for event in result["events"]], ["budget_exhausted", "selected"])
+
     def test_explicit_missing_version_does_not_search_another_version(self) -> None:
         kb = Mock()
         kb.get_snapshot.return_value = SNAPSHOT
