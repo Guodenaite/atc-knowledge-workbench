@@ -140,6 +140,7 @@ class DraftAnswer(BaseModel):
     evidence_ids: list[Identifier]
     needs_input: Text | None = None
     followup_query: Annotated[Text, Field(max_length=2048)] | None = None
+    public_quote: Annotated[Text, Field(max_length=1800)] | None = None
 
 
 class ModelDraft(BaseModel):
