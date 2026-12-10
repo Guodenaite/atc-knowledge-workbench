@@ -1,4 +1,4 @@
-"""Start only bundled components. Edge uses a stable origin and a separate user profile."""
+"""Start only bundled components. The native WebView2 window uses a stable origin and a separate user profile."""
 from contextlib import ExitStack
 import ctypes
 import json
@@ -59,9 +59,7 @@ def run():
             if session["actual_model"]!="mock" or session["followup_count"]!=1 or not any(e["evidence_id"]=="MHL-2025-034-001" for e in session["evidence"]): raise RuntimeError("mock 验收失败")
             print("PASS",session["run_id"])
             return
-        edge=next((p for key in ("ProgramFiles(x86)","ProgramFiles","LOCALAPPDATA") if os.environ.get(key) for p in [Path(os.environ[key])/"Microsoft/Edge/Application/msedge.exe"] if p.is_file()),None)
-        if not edge: raise RuntimeError("请安装 Microsoft Edge 后从开始菜单重开。")
-        subprocess.run([str(edge),"--app="+url,"--user-data-dir="+str(DATA/"edge"),"--no-first-run","--disable-background-mode"],check=True)
+        subprocess.run([str(ROOT/"ATCDesktop.exe"),url,str(DATA/"webview")],check=True)
 
 if __name__=="__main__":
     try: run()

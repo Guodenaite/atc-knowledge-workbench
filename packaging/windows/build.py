@@ -1,5 +1,6 @@
 """Build the Windows x64 acceptance installer using a dedicated Python 3.12 venv."""
 import argparse
+import hashlib
 from importlib import metadata
 import json
 import os
@@ -75,6 +76,21 @@ def main():
             shutil.copyfile(ROOT/file,target)
         shutil.copyfile(HERE/"launcher.py",dest/"launcher.py")
         (dest/"build.json").write_text(json.dumps({"commit":rev,"python":sys.version.split()[0],"node":subprocess.check_output([node,"-v"],text=True).strip(),"packages":{n:d.version for n,d in sorted(packages.items())}},indent=2))
+        compiler=Path(os.environ["WINDIR"])/"Microsoft.NET/Framework64/v4.0.30319/csc.exe"
+        sdk_version = "1.0.2903.40"
+        sdk = work/"webview2.nupkg"
+        sdk_url = f"https://api.nuget.org/v3-flatcontainer/microsoft.web.webview2/{sdk_version}/microsoft.web.webview2.{sdk_version}.nupkg"
+        with urllib.request.urlopen(sdk_url, timeout=40) as response:
+            sdk.write_bytes(response.read())
+        if hashlib.sha256(sdk.read_bytes()).hexdigest() != "ef128016dd1e51c59178c827ed5b8aa3322c57afa8675d930f8109505542ad74":
+            raise ValueError("WebView2 SDK checksum mismatch")
+        with zipfile.ZipFile(sdk) as z:
+            for member in ("lib/net462/Microsoft.Web.WebView2.Core.dll","lib/net462/Microsoft.Web.WebView2.WinForms.dll","runtimes/win-x64/native/WebView2Loader.dll","LICENSE.txt"):
+                name = "WebView2-LICENSE.txt" if member=="LICENSE.txt" else Path(member).name
+                (dest/name).write_bytes(z.read(member))
+        subprocess.run([str(compiler),"/nologo","/target:winexe","/platform:x64","/codepage:65001","/r:System.Windows.Forms.dll","/r:System.Drawing.dll",
+                        "/r:"+str(dest/"Microsoft.Web.WebView2.Core.dll"),"/r:"+str(dest/"Microsoft.Web.WebView2.WinForms.dll"),
+                        "/out:"+str(dest/"ATCDesktop.exe"),str(HERE/"Desktop.cs")],check=True)
         archive=work/"payload.zip"
         with zipfile.ZipFile(archive,"w",zipfile.ZIP_DEFLATED,compresslevel=5) as z:
             for file in sorted(dest.rglob("*")):

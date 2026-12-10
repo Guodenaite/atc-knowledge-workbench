@@ -1,6 +1,6 @@
 # Windows x64 验收包
 
-此候选版采用每用户安装器、随包 Python/Node 运行时及 Edge 应用窗口。目标机需要 Windows x64、.NET Framework 4.5+ 和桌面版 Microsoft Edge。首次装包与 mock 运行可离线完成。用户数据在 `%LOCALAPPDATA%\ATCWorkbench\user`，后续安装会更新开始菜单入口。
+此候选版采用每用户安装器、随包 Python/Node 运行时及 WinForms / WebView2 原生窗口。目标机需要 Windows x64、.NET Framework 4.6.2+ 和 Microsoft Edge WebView2 Runtime。首次装包与 mock 运行可离线完成。用户数据在 `%LOCALAPPDATA%\ATCWorkbench\user`，后续安装会更新开始菜单入口。
 
 ## 7 号验收
 
@@ -12,14 +12,14 @@
 
 ## 构建
 
-在仓库根目录使用干净的 Windows x64 CPython 3.12 虚拟环境，安装 `services/agent/requirements.txt`，并确保 Node.js 22+ 在 PATH。构建机用随 Windows 的 .NET Framework C# 编译器；构建阶段联网取当前 Node.js 版本的许可证。使用以下命令：
+在仓库根目录使用干净的 Windows x64 CPython 3.12 虚拟环境，安装 `services/agent/requirements.txt`，并确保 Node.js 22+ 在 PATH。构建机用随 Windows 的 .NET Framework C# 编译器；构建阶段联网取当前 Node.js 版本的许可证及固定 SHA-256 的微软 WebView2 SDK。使用以下命令：
 
 ```powershell
 python -X utf8 -B packaging/windows/build.py --output "$env:TEMP\atc-release"
 Get-FileHash "$env:TEMP\atc-release\*.exe" -Algorithm SHA256
 ```
 
-安装包只复制清单中指定的产品程序、v2 数据库、问例、运行依赖与许可证。安装后 `build.json` 可核对 Git 提交与运行时版本。用户数据、模型权重和日志由各自环境保留。本版为未签名课程验收包，未完成 Tauri/WebView2 迁移。
+安装包只复制清单中指定的产品程序、v2 数据库、问例、运行依赖与许可证。安装后 `build.json` 可核对 Git 提交与运行时版本。用户数据、模型权重和日志由各自环境保留。本版为未签名课程验收包，桌面宿主使用 WinForms + WebView2。
 
 ## 自检与故障记录
 
