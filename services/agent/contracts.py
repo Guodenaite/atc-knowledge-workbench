@@ -77,8 +77,15 @@ class Relation(BaseModel):
     review_status: Literal["confirmed", "pending"]
 
 
+class HitMatch(BaseModel):
+    text_terms: list[str] = Field(default_factory=list)
+    metadata_terms: list[str] = Field(default_factory=list)
+    synonyms: list[dict[str, str]] = Field(default_factory=list)
+
+
 class Hit(BaseModel):
     evidence: Evidence
+    match: HitMatch | None = None
 
 
 class SearchResult(BaseModel):
@@ -92,9 +99,14 @@ class Choice(BaseModel):
     version_label: str | None = None
 
 
+class LookupScope(BaseModel):
+    document_id: Identifier | None = None
+
+
 class LookupResult(SearchResult):
     status: Literal["matched", "needs_input", "no_match"]
     choices: list[Choice]
+    scope: LookupScope | None = None
 
 
 class SnapshotResult(BaseModel, Generic[T]):

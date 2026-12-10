@@ -18,18 +18,41 @@ from upstream import ServiceError, Upstreams
 
 
 QUESTION_BOUNDARY = re.compile(r"[?？\n]+")
-DOCUMENT_PREFIX = re.compile(
-    r"^(?:(?:新修订的|新版|现行)\s*)?"
-    r"(《[^》]+》|(?:中华人民共和国)?民用航空法|民航法|民用航空空中交通管理规则|空管规则)"
-)
-ARTICLE_PREFIX = re.compile(r"第\s*[0-9０-９零〇一二两三四五六七八九十百千]+\s*条(?:之[一二三四五六七八九十0-9]+)?")
+DOCUMENT_NAME = r"《[^》]+》|(?:中华人民共和国)?民用航空法|民航法|民用航空空中交通管理规则|空管规则"
+DOCUMENT_PREFIX = re.compile(rf"^(?:(?:新修订的|新版|现行)\s*)?({DOCUMENT_NAME})")
+DOCUMENT_BEFORE_ARTICLE = re.compile(rf"({DOCUMENT_NAME})(?:的)?\s*$")
+DOCUMENT_MENTION = re.compile(DOCUMENT_NAME)
+ARTICLE_NUMERAL = r"[0-9零〇一二两三四五六七八九十百千]+"
+ARTICLE_PREFIX = re.compile(rf"第\s*{ARTICLE_NUMERAL}\s*条(?:\s*之\s*{ARTICLE_NUMERAL})?")
+ARTICLE_BACKGROUND = re.compile(r"^\s*(?:(?:为|作为)(?:背景|参考)|后\s*[,，；;。])")
 QUERY_LEAD = re.compile(r"^(?:(?:我想|请问|请|帮我|查一下|查阅|查找|查询|根据|依据|按照)\s*)+")
 LOCATOR_LEAD = re.compile(r"^(?:(?:请)?(?:指出|说明|找出|查找)|(?:哪[一]?条|哪项)(?:条款|条文|正文)?(?:中)?(?:提到|规定了?)?)[\s:：,，]*")
-VERSION_QUALIFIER = re.compile(r"^\(?(?P<year>(?:19|20)\d{2})\s*年\s*(?:修订版?|修正版?|版)\)?")
+VERSION_LABEL = r"(?P<year>(?:19|20)\d{2})\s*年\s*(?:修订版?|修正版?|版)"
+VERSION_QUALIFIER = re.compile(rf"^\(?{VERSION_LABEL}\)?")
+VERSION_BEFORE_DOCUMENT = re.compile(rf"{VERSION_LABEL}\s*的?\s*(?={DOCUMENT_NAME})")
 QUERY_CUES = re.compile(
     r"如何(?:划分|分类)?|怎么(?:划分|分类)?|分(?:为)?哪(?:几|些)类|"
-    r"是什么|有哪些|什么时候|何时|多少|(?:的定义|如何定义)$"
+    r"是什么|有哪些|哪(?:几|些)类|什么时候|哪(?:一)?[天日](?:开始)?|何时|多少|(?:的定义|如何定义)$"
 )
+KEYWORD_BOUNDARY = re.compile(
+    r"(?:请(?:按|根据|依据|查阅)?|分别(?:回答|说明)?|指出|请问|是否|能否|应该|应当|"
+    r"有哪些|哪些|什么|以及|并且|有关|怎么|如何|的|和|与|或|吗|呢|[^\u3400-\u9fffA-Za-z0-9-])+"
+)
+CHINESE_RUN = re.compile(r"[\u3400-\u9fff]+")
+DOCUMENT_METADATA = re.compile(r"(?:文件版本|版本信息).*(?:生效|施行|发布)")
+LOOKUP_TOPIC = re.compile(r"航空|飞行|空管|管制|空域|航路|航线|机场|跑道|航班|滑行|适航|进近|法规|条款|条文|规定|规则|本条")
+RETRY_FILLER = re.compile(r"(?:条款|条文|规定|规则|本条|指出|出处|查证|核查|列出)")
+DOMAIN_TERMS = re.compile(
+    r"空中交通(?:流量管理|管制服务|管理|服务)|机场管制服务|进近管制服务|区域管制服务|"
+    r"飞行情报服务|告警服务|应急预案|应急准备|管制员执照|管制员|航空人员|飞行计划|飞行间隔|"
+    r"空域(?:管理|分类)?|划设|施行|值勤|执勤|酒精"
+)
+GENERIC_MATCH_TERMS = frozenset({
+    "条款", "条文", "规定", "规则", "正文", "出处", "查证", "核查", "要求", "负责", "适用",
+    "范围", "情况", "条件", "因素", "考虑", "建立", "影响", "包括", "具体", "依据",
+})
+COMPACT_RETRY_TERMS = {"应急准备": "应急"}
+MAX_QUERY_TERMS = 24
 RELATED_CUES = re.compile(r"关联(?:的)?(?:条款|条文|规定)|相关条款|引用(?:的)?条款")
 VERSION_CUES = re.compile(r"版本|修订|施行|生效|发布")
 REQUESTED_YEAR = re.compile(r"(?:19|20)\d{2}(?=年)")
@@ -39,9 +62,11 @@ SOURCE_ONLY_REQUEST = re.compile(
     r"(?:官方(?:法规)?原文|法规原文|条款原文|关联条款(?:的)?(?:原文|正文)|官方(?:文件|资料|依据)|条款(?:正文|依据|出处))"
     r"[，,]?\s*(?:(?:后(?:再)?|以便)(?:查证|核对|判断|回答))?[。.!！?？]*"
 )
-CONTEXT_RULES = (
+UNRESOLVED_REFERENCE_RULES = (
     (re.compile(r"^(?:请问\s*)?(?:这|该)(?:个|座)机场(?:是|属于)"), "请提供机场名称或机场代码。"),
     (re.compile(r"^(?:今天|现在)?(?:这|该)架(?:飞机|航空器|无人机)"), "请补充航空器型号和当前运行场景。"),
+)
+CONTEXT_RULES = (
     (re.compile(r"^(?:今天|现在|当前).*(?:能见度|风速|横风|顺风)"), "请补充机场、时间和对应的现场气象数据。"),
     (re.compile(r"^我(?:该|要|能).*(?:高度层|在哪飞)"), "请补充航空器、空域及飞行阶段。"),
 )
@@ -66,6 +91,7 @@ class RetrievedQuestion:
     document_id: str | None = None
     version_id: str | None = None
     relations: tuple[Relation, ...] = ()
+    weak_matches: bool = False
 
 
 @dataclass(frozen=True)
@@ -112,19 +138,76 @@ def query_parts(question: str) -> tuple[str, str, str | None]:
     return prefix[1] if prefix else "", remaining, version["year"] if version else None
 
 
-def keyword_query(question: str) -> str:
-    document, remaining, _ = query_parts(question)
+def topical_keywords(text: str, *, fragment_length: int = 3, expand_short: bool = False) -> str:
+    """Turn long Chinese phrases into bounded terms accepted by the KB's whitespace query."""
+    parts = KEYWORD_BOUNDARY.split(text)
+    phrases = [part for part in parts if len(part) >= 2]
+    terms = dict.fromkeys(part for part in phrases if len(part) <= 8)
+    for phrase in phrases:
+        if len(phrase) > 8 or (expand_short and len(phrase) > fragment_length):
+            for run in CHINESE_RUN.findall(phrase):
+                for offset in range(len(run) - fragment_length + 1):
+                    terms.setdefault(run[offset:offset + fragment_length], None)
+                    if len(terms) >= MAX_QUERY_TERMS:
+                        break
+                if len(terms) >= MAX_QUERY_TERMS:
+                    break
+        if len(terms) >= MAX_QUERY_TERMS:
+            break
+    return " ".join(list(terms)[:MAX_QUERY_TERMS])
+
+
+def anchored_keywords(text: str) -> str:
+    anchors = DOMAIN_TERMS.findall(text)
+    if not anchors:
+        return ""
+    remainder = topical_keywords(DOMAIN_TERMS.sub(" ", text))
+    informative = [term for term in remainder.split() if term not in GENERIC_MATCH_TERMS or term == "包括"]
+    return " ".join(list(dict.fromkeys([*anchors, *informative]))[:MAX_QUERY_TERMS])
+
+
+def question_query(question: str) -> tuple[str, str, str | None]:
+    document, remaining, year = query_parts(question)
     while match := LOCATOR_LEAD.match(remaining):
         remaining = remaining[match.end():]
-    article = ARTICLE_PREFIX.match(remaining)
-    terms = article[0] if article else QUERY_CUES.sub(" ", remaining.removeprefix("把"))
+    mentions = list(ARTICLE_PREFIX.finditer(remaining))
+    labels = {"".join(mention[0].split()) for mention in mentions}
+    if len(labels) == 1:
+        article = mentions[0]
+        if not ARTICLE_BACKGROUND.match(remaining[article.end():]):
+            adjacent = DOCUMENT_BEFORE_ARTICLE.search(remaining[:article.start()])
+            if adjacent:
+                document, year = adjacent[1], year if not document or document == adjacent[1] else None
+            return " ".join(part for part in (document, labels.pop()) if part), document, year
+    terms = QUERY_CUES.sub(" ", remaining.removeprefix("把"))
     terms = " ".join(terms.strip(" ，,：:。.？?").split())
-    return " ".join(part for part in (document, terms) if part) or question
+    if not document:
+        mentioned_documents = list(dict.fromkeys(DOCUMENT_MENTION.findall(terms)))
+        if len(mentioned_documents) == 1:
+            document = mentioned_documents[0]
+            years = {match["year"] for match in VERSION_BEFORE_DOCUMENT.finditer(terms)}
+            if len(years) == 1:
+                year = years.pop()
+                terms = VERSION_BEFORE_DOCUMENT.sub(" ", terms)
+            terms = terms.replace(document, " ").strip()
+    if not DOCUMENT_METADATA.search(terms):
+        specialized = anchored_keywords(terms)
+        if specialized:
+            terms = specialized
+        elif any(len(term) > 8 for term in terms.split()):
+            terms = topical_keywords(terms) or terms
+    return " ".join(part for part in (document, terms) if part) or question, document, year
+
+
+def keyword_query(question: str) -> str:
+    return question_query(question)[0]
 
 
 def lookup_question(upstreams: Upstreams, snapshot: Snapshot, question: str, query: str,
                     *, document_id: str | None = None, version_id: str | None = None) -> RetrievedQuestion:
     result = upstreams.search(snapshot, query, document_id=document_id, version_id=version_id)
+    if isinstance(result, LookupResult) and result.scope and result.scope.document_id:
+        document_id = result.scope.document_id
     candidates = {hit.evidence.evidence_id: hit.evidence for hit in result.hits}
     clarification = None
     if isinstance(result, LookupResult) and result.status == "needs_input":
@@ -134,9 +217,18 @@ def lookup_question(upstreams: Upstreams, snapshot: Snapshot, question: str, que
             question, query, candidates, clarification, choices=tuple(result.choices),
             document_id=document_id, version_id=version_id,
         )
-    elif not candidates:
-        clarification = next((prompt for pattern, prompt in CONTEXT_RULES if pattern.search(question)), None)
-    return RetrievedQuestion(question, query, candidates, clarification, document_id=document_id, version_id=version_id)
+    rules = UNRESOLVED_REFERENCE_RULES if candidates else (*UNRESOLVED_REFERENCE_RULES, *CONTEXT_RULES)
+    clarification = next((prompt for pattern, prompt in rules if pattern.search(question)), None)
+    matches = [hit.match for hit in result.hits if hit.match is not None]
+    terms = {
+        term.strip() for match in matches for term in (*match.text_terms, *match.metadata_terms) if term.strip()
+    }
+    weak = bool(terms and len(matches) == len(result.hits) and not any(match.synonyms for match in matches)
+                and terms <= GENERIC_MATCH_TERMS)
+    return RetrievedQuestion(
+        question, query, candidates, clarification, document_id=document_id, version_id=version_id,
+        weak_matches=weak,
+    )
 
 
 def verified_round(upstreams: Upstreams, snapshot: Snapshot, candidates: dict[str, Evidence],
@@ -166,7 +258,10 @@ def relations_with_evidence(relations: list[Relation], evidence: dict[str, Evide
 
 def first_pass_relations(upstreams: Upstreams, snapshot: Snapshot, item: RetrievedQuestion,
                          events: list[dict]) -> RetrievedQuestion:
-    if not RELATED_CUES.search(item.question) or len({record.clause_id for record in item.candidates.values()}) < 2:
+    if (
+        item.weak_matches or not RELATED_CUES.search(item.question)
+        or len({record.clause_id for record in item.candidates.values()}) < 2
+    ):
         return item
     lead = next(iter(item.candidates.values()))
     relations = relations_with_evidence(upstreams.relations(snapshot, lead.clause_id), item.candidates)
@@ -191,8 +286,7 @@ def retrieve(state: State) -> dict:
     events: list[dict] = []
     candidates: dict[str, Evidence] = {}
     for index, question in enumerate(questions, 1):
-        query = keyword_query(question)
-        document, _, year = query_parts(question)
+        query, document, year = question_query(question)
         version_id = None
         if document and year:
             versions = [
@@ -221,7 +315,8 @@ def retrieve(state: State) -> dict:
         candidates.update(item.candidates)
         event(events, "search", f"子问 {index} 以「{item.query}」首查，返回 {len(item.candidates)} 条候选证据。",
               list(item.candidates))
-        events[-1].update(subquestion_index=index, original_question=question, query=query, version_id=version_id)
+        events[-1].update(subquestion_index=index, original_question=question, query=query,
+                          document_id=item.document_id, version_id=version_id, weak_matches=item.weak_matches)
     verified = verified_round(upstreams, snapshot, candidates, [], events)
     items = [replace(item, candidates={key: verified[key] for key in item.candidates}) for item in items]
     return {
@@ -249,7 +344,7 @@ def send_questions(upstreams: Upstreams, selected_model: str,
                     "document": record.document.title,
                     "version": record.version.version_label,
                 }
-                for record in item.candidates.values()
+                for record in (() if item.weak_matches else item.candidates.values())
             ],
         }
         for index, item in items
@@ -299,7 +394,7 @@ def call_model(state: State) -> dict:
 
 
 def valid_citations(item: RetrievedQuestion, draft: DraftAnswer | None) -> list[str]:
-    if not draft or not draft.evidence_ids:
+    if not draft or not draft.evidence_ids or item.weak_matches:
         return []
     answer = draft.text.strip(" ?？。")
     if answer in {item.question.strip(" ?？。"), "结论或缺口", "具体答案或证据缺口"}:
@@ -313,27 +408,91 @@ def asks_only_for_source(draft: DraftAnswer | None) -> bool:
     return bool(draft and draft.needs_input and SOURCE_ONLY_REQUEST.fullmatch(draft.needs_input))
 
 
+def topic_retry(item: RetrievedQuestion, document: str) -> str | None:
+    if not document and not LOOKUP_TOPIC.search(item.question):
+        return None
+    _, topic, _ = query_parts(item.question)
+    if document:
+        topic = topic.replace(document, " ")
+    topic = RETRY_FILLER.sub(" ", topic)
+    anchors = DOMAIN_TERMS.findall(topic)
+    if any(term in COMPACT_RETRY_TERMS for term in anchors):
+        compact = dict.fromkeys(COMPACT_RETRY_TERMS.get(term, term) for term in anchors)
+        terms = " ".join(list(compact)[:MAX_QUERY_TERMS])
+        return " ".join(part for part in (document, terms) if part)
+    terms = anchored_keywords(topic)
+    if terms:
+        query = " ".join(part for part in (document, terms) if part)
+        if set(query.split()) != set(item.query.split()):
+            return query
+        return None
+    terms = topical_keywords(topic, fragment_length=2, expand_short=True)
+    return " ".join(part for part in (document, terms) if part) if terms else None
+
+
+def followup_for(index: int, item: RetrievedQuestion, draft: DraftAnswer | None) -> tuple[FollowUp | None, str]:
+    if item.version_missing:
+        return None, "specified_version_missing"
+    source_gap = asks_only_for_source(draft)
+    if item.clarification or (draft and draft.needs_input and not source_gap):
+        return None, "needs_user_input"
+    if RELATED_CUES.search(item.question) and item.candidates and not item.weak_matches:
+        if not related_target_refs(item):
+            lead = next(iter(item.candidates.values()))
+            return FollowUp(index, "relation", lead.clause_id), "related_evidence_missing"
+        return None, "relation_verified"
+    if not source_gap and valid_citations(item, draft):
+        return None, "answer_has_citations"
+    document, primary_term, _ = query_parts(item.query)
+    if not item.candidates and ARTICLE_PREFIX.fullmatch(primary_term):
+        return None, "exact_article_unmatched"
+    if document and not item.version_id and VERSION_CUES.search(item.question) and (draft or not item.candidates):
+        return FollowUp(index, "version", document), "version_evidence_needed"
+
+    if not item.candidates or item.weak_matches:
+        alternate = topic_retry(item, document)
+        if alternate and set(alternate.split()) != set(item.query.split()):
+            reason = "weak_initial_lookup" if item.weak_matches else "empty_initial_lookup"
+            return FollowUp(index, "search", alternate), reason
+    if draft and draft.followup_query:
+        proposed, proposed_document, _ = question_query(draft.followup_query)
+        if not document or proposed_document in (document, ""):
+            if document and not proposed_document:
+                proposed = f"{document} {proposed}"
+            if set(proposed.split()) != set(item.query.split()):
+                return FollowUp(index, "search", proposed), "model_rewrite"
+    return None, "no_distinct_query"
+
+
 def choose_followup(state: State) -> dict:
-    if not state["request"].enable_followup:
-        return {"followup": None}
-    for index, item in enumerate(state["retrieved"], 1):
-        draft = state["drafts"].get(index)
-        source_gap = asks_only_for_source(draft)
-        if item.version_missing or item.clarification or (draft and draft.needs_input and not source_gap):
-            continue
-        if RELATED_CUES.search(item.question) and item.candidates:
-            if not related_target_refs(item):
-                lead = next(iter(item.candidates.values()))
-                return {"followup": FollowUp(index, "relation", lead.clause_id)}
-            continue
-        if not source_gap and valid_citations(item, draft):
-            continue
-        document, _, _ = query_parts(item.question)
-        if document and not item.version_id and VERSION_CUES.search(item.question) and (draft or not item.candidates):
-            return {"followup": FollowUp(index, "version", document)}
-        if draft and draft.followup_query and draft.followup_query != item.query:
-            return {"followup": FollowUp(index, "search", draft.followup_query)}
-    return {"followup": None}
+    enabled = state["request"].enable_followup
+    decisions = [
+        followup_for(index, item, state["drafts"].get(index)) if enabled else (None, "disabled")
+        for index, item in enumerate(state["retrieved"], 1)
+    ]
+    priority = {"relation": 0, "version": 0, "search": 1}
+    chosen = min((plan for plan, _ in decisions if plan), key=lambda plan: priority[plan.action], default=None)
+    events = state.get("events", []).copy()
+    descriptions = {
+        "specified_version_missing": "库中缺少指定版本",
+        "needs_user_input": "需要用户明确范围或条件",
+        "related_evidence_missing": "首查缺关联依据",
+        "relation_verified": "首查已核对关联",
+        "answer_has_citations": "首轮回答已有可回查引用",
+        "exact_article_unmatched": "指定条号未命中",
+        "version_evidence_needed": "需要核对版本依据",
+        "model_rewrite": "模型提出了不同的检索词",
+        "empty_initial_lookup": "首查无候选，生成备选检索词",
+        "weak_initial_lookup": "首查仅命中通用词，用更具体的关键词补查",
+        "no_distinct_query": "没有合适的备选检索词",
+        "disabled": "补查关闭",
+    }
+    for index, (plan, reason) in enumerate(decisions, 1):
+        decision = "selected" if plan and plan == chosen else "budget_exhausted" if plan else "skipped"
+        message = descriptions[reason] + ("，本轮补查预算给了其他子问" if decision == "budget_exhausted" else "")
+        event(events, "followup_decision", f"子问 {index} {message}。", [])
+        events[-1].update(subquestion_index=index, reason=reason, decision=decision)
+    return {"followup": chosen, "events": events}
 
 
 def retrieve_related(upstreams: Upstreams, snapshot: Snapshot, plan: FollowUp,
@@ -383,15 +542,23 @@ def supplement(state: State) -> dict:
 
     added_refs = [key for key in extra if key not in item.candidates]
     event(events, "follow_up", f"子问 {plan.index} {action}，新增 {len(added_refs)} 条已回查原文。", added_refs)
+    events[-1].update(subquestion_index=plan.index, action=plan.action,
+                      first_pass_query=item.query, query=result.query if plan.action != "relation" else None,
+                      weak_matches=result.weak_matches)
     related_refs = list(dict.fromkeys(key for relation in result.relations for key in relation.evidence_ids))
     if plan.action == "relation" and related_refs:
         events[-1]["evidence_ids"] = related_refs
-    candidates = extra if plan.action == "version" else {**item.candidates, **extra}
-    updated = replace(result, candidates=candidates)
+    if plan.action == "search" and result.weak_matches and item.candidates and not item.weak_matches:
+        updated = item
+    else:
+        candidates = extra if plan.action == "version" or item.weak_matches else {**item.candidates, **extra}
+        updated = replace(result, candidates=candidates)
     items[plan.index - 1] = updated
     drafts = state["drafts"].copy()
-    if (added_refs or updated.relations != item.relations) and not (
-        state["is_mock"] or updated.clarification or updated.version_missing
+    has_new_evidence = any(key not in item.candidates for key in updated.candidates)
+    recovered = item.weak_matches and bool(updated.candidates)
+    if (has_new_evidence or recovered or updated.relations != item.relations) and not (
+        state["is_mock"] or updated.clarification or updated.version_missing or updated.weak_matches
     ):
         reply = send_questions(upstreams, state["request"].selected_model, [(plan.index, updated)])
         if reply.actual_model != state["actual_model"]:
@@ -443,8 +610,10 @@ def answer_item(item: RetrievedQuestion, draft: DraftAnswer | None, is_mock: boo
     if asks_only_for_source(draft):
         return "insufficient", "本次查证仍缺能支持这个子问的官方条款原文。", []
     if draft and draft.needs_input:
-        refs = list(dict.fromkeys(key for key in draft.evidence_ids if key in item.candidates))
+        refs = [] if item.weak_matches else list(dict.fromkeys(key for key in draft.evidence_ids if key in item.candidates))
         return "needs_input", draft.needs_input, refs
+    if item.weak_matches:
+        return "insufficient", "候选条文只命中了通用词，仍缺能支持这个子问的原文。", []
     asks_for_relation = bool(RELATED_CUES.search(item.question))
     related_refs = related_target_refs(item)
     if asks_for_relation and not related_refs:
