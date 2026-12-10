@@ -18,11 +18,12 @@ from upstream import ServiceError, Upstreams
 
 
 QUESTION_BOUNDARY = re.compile(r"[?？\n]+")
-DOCUMENT_PREFIX = re.compile(
-    r"^(?:(?:新修订的|新版|现行)\s*)?"
-    r"(《[^》]+》|(?:中华人民共和国)?民用航空法|民航法|民用航空空中交通管理规则|空管规则)"
-)
-ARTICLE_PREFIX = re.compile(r"第\s*[0-9０-９零〇一二两三四五六七八九十百千]+\s*条(?:之[一二三四五六七八九十0-9]+)?")
+DOCUMENT_NAME = r"《[^》]+》|(?:中华人民共和国)?民用航空法|民航法|民用航空空中交通管理规则|空管规则"
+DOCUMENT_PREFIX = re.compile(rf"^(?:(?:新修订的|新版|现行)\s*)?({DOCUMENT_NAME})")
+DOCUMENT_BEFORE_ARTICLE = re.compile(rf"({DOCUMENT_NAME})(?:的)?\s*$")
+ARTICLE_NUMERAL = r"[0-9零〇一二两三四五六七八九十百千]+"
+ARTICLE_PREFIX = re.compile(rf"第\s*{ARTICLE_NUMERAL}\s*条(?:\s*之\s*{ARTICLE_NUMERAL})?")
+ARTICLE_BACKGROUND = re.compile(r"^\s*(?:(?:为|作为)(?:背景|参考)|后\s*[,，；;。])")
 QUERY_LEAD = re.compile(r"^(?:(?:我想|请问|请|帮我|查一下|查阅|查找|查询|根据|依据|按照)\s*)+")
 LOCATOR_LEAD = re.compile(r"^(?:(?:请)?(?:指出|说明|找出|查找)|(?:哪[一]?条|哪项)(?:条款|条文|正文)?(?:中)?(?:提到|规定了?)?)[\s:：,，]*")
 VERSION_QUALIFIER = re.compile(r"^\(?(?P<year>(?:19|20)\d{2})\s*年\s*(?:修订版?|修正版?|版)\)?")
@@ -112,14 +113,26 @@ def query_parts(question: str) -> tuple[str, str, str | None]:
     return prefix[1] if prefix else "", remaining, version["year"] if version else None
 
 
-def keyword_query(question: str) -> str:
-    document, remaining, _ = query_parts(question)
+def question_query(question: str) -> tuple[str, str, str | None]:
+    document, remaining, year = query_parts(question)
     while match := LOCATOR_LEAD.match(remaining):
         remaining = remaining[match.end():]
-    article = ARTICLE_PREFIX.match(remaining)
-    terms = article[0] if article else QUERY_CUES.sub(" ", remaining.removeprefix("把"))
+    mentions = list(ARTICLE_PREFIX.finditer(remaining))
+    labels = {"".join(mention[0].split()) for mention in mentions}
+    if len(labels) == 1:
+        article = mentions[0]
+        if not ARTICLE_BACKGROUND.match(remaining[article.end():]):
+            adjacent = DOCUMENT_BEFORE_ARTICLE.search(remaining[:article.start()])
+            if adjacent:
+                document, year = adjacent[1], year if not document or document == adjacent[1] else None
+            return " ".join(part for part in (document, labels.pop()) if part), document, year
+    terms = QUERY_CUES.sub(" ", remaining.removeprefix("把"))
     terms = " ".join(terms.strip(" ，,：:。.？?").split())
-    return " ".join(part for part in (document, terms) if part) or question
+    return " ".join(part for part in (document, terms) if part) or question, document, year
+
+
+def keyword_query(question: str) -> str:
+    return question_query(question)[0]
 
 
 def lookup_question(upstreams: Upstreams, snapshot: Snapshot, question: str, query: str,
@@ -191,8 +204,7 @@ def retrieve(state: State) -> dict:
     events: list[dict] = []
     candidates: dict[str, Evidence] = {}
     for index, question in enumerate(questions, 1):
-        query = keyword_query(question)
-        document, _, year = query_parts(question)
+        query, document, year = question_query(question)
         version_id = None
         if document and year:
             versions = [

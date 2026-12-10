@@ -50,6 +50,8 @@ def main() -> None:
         enabled = ask(RELATED, True)
         clarification = ask("这个机场是运输机场还是通用机场？", True)
         ambiguous = ask("第31条？", True)
+        ambiguous_in_context = ask("手写记录只留了第３１条。这条是哪份文件里的？", True)
+        named_in_context = ask("材料里引用了空管规则的第三十一条，请帮我定位原文。")
         missing = ask("火星种了多少红色土豆？", True)
         version = ask("新版民航法在文件版本中明确的生效日期是什么？", True)
         capped = ask(RELATED + "空管规则第5条及其关联条款分别有什么规定？", True)
@@ -57,13 +59,13 @@ def main() -> None:
         exact_version = ask("请查询2022年修正版空管规则第６条", True)
         wrong_version = ask("空管规则2020年修正版第六条", True)
 
-        selection = ambiguous["answers"][0]["clarification"]
+        selection = ambiguous_in_context["answers"][0]["clarification"]
         choice, = (item for item in selection["choices"] if item["document_id"] == "MHL")
         endpoint = args.agent_url.rstrip("/") + "/v1/agent/clarify"
         clarify_request = {
-            "question": ambiguous["answers"][0]["subquestion"], "selected_model": "mock",
-            "snapshot_id": SNAPSHOT, "content_sha256": ambiguous["content_sha256"],
-            "previous_run_id": ambiguous["run_id"], "subquestion_index": selection["subquestion_index"],
+            "question": ambiguous_in_context["answers"][0]["subquestion"], "selected_model": "mock",
+            "snapshot_id": SNAPSHOT, "content_sha256": ambiguous_in_context["content_sha256"],
+            "previous_run_id": ambiguous_in_context["run_id"], "subquestion_index": selection["subquestion_index"],
             "document_id": choice["document_id"], "version_id": choice["version_id"],
         }
         reply = client.post(endpoint, json=clarify_request)
@@ -97,7 +99,9 @@ def main() -> None:
     assert {"KGZ-2022"} == {entry["version"]["version_id"] for entry in exact_version["evidence"]}
     assert not wrong_version["evidence"] and wrong_version["followup_count"] == 0
     assert continued["answers"][0]["evidence_ids"] == ["MHL-2025-031-001"]
-    assert continued["resumed_from"]["run_id"] == ambiguous["run_id"]
+    assert continued["resumed_from"]["run_id"] == ambiguous_in_context["run_id"]
+    assert ambiguous_in_context["answers"][0]["status"] == "needs_input"
+    assert named_in_context["answers"][0]["evidence_ids"] == ["KGZ-2022-031-001"]
 
     if args.output_dir:
         args.output_dir.mkdir(parents=True, exist_ok=True)
@@ -105,7 +109,7 @@ def main() -> None:
             "single-pass": first, "followup-off": disabled, "followup-on": enabled,
             "needs-input": clarification, "insufficient": missing, "version-followup": version,
             "natural-query": natural, "explicit-version": exact_version, "missing-version": wrong_version,
-            "ambiguous-article": ambiguous, "clarify-request": clarify_request, "clarify-result": continued,
+            "ambiguous-article": ambiguous_in_context, "clarify-request": clarify_request, "clarify-result": continued,
         }.items():
             (args.output_dir / f"{name}.json").write_text(
                 json.dumps(session, ensure_ascii=False, indent=2) + "\n", encoding="utf-8",

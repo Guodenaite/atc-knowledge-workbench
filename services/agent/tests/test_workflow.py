@@ -44,6 +44,16 @@ class WorkflowTest(unittest.TestCase):
             ("空管规则", "第6条", "2022"),
         )
 
+    def test_recognizes_target_article_in_context(self) -> None:
+        self.assertEqual(keyword_query("手写记录只留了第３１条。这条是哪份文件里的？"), "第31条")
+        self.assertEqual(
+            keyword_query("材料里引用了空管规则的第三十一条，请帮我定位原文。"),
+            "空管规则 第三十一条",
+        )
+        self.assertEqual(keyword_query("笔记里提到第十二条 之 一，想核对出处。"), "第十二条之一")
+        self.assertNotEqual(keyword_query("以第31条为背景，区域管制服务是什么？"), "第31条")
+        self.assertNotEqual(keyword_query("请比较第31条与第34条"), "第31条")
+
     def test_missing_user_input_keeps_valid_reference_without_answering(self) -> None:
         item = RetrievedQuestion("缺条件的题", "测试", {LEAD.evidence_id: LEAD})
         draft = DraftAnswer(
