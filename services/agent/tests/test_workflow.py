@@ -3,10 +3,11 @@ import unittest
 from unittest.mock import Mock
 
 from contracts import (
-    ChatRequest, DraftAnswer, Evidence, EvidenceBatch, Hit, ModelMenu, ModelReply, Relation, SearchResult, Snapshot,
+    ChatRequest, DraftAnswer, Evidence, EvidenceBatch, Hit, HitMatch, ModelMenu, ModelReply, Relation, SearchResult, Snapshot,
 )
 from workflow import (
-    RetrievedQuestion, answer_item, choose_followup, keyword_query, query_parts, question_query, retrieve, workflow,
+    RetrievedQuestion, answer_item, choose_followup, keyword_query, lookup_question, query_parts, question_query,
+    retrieve, workflow,
 )
 
 
@@ -63,6 +64,66 @@ class WorkflowTest(unittest.TestCase):
         self.assertIn("区域管制服务", query.split())
         self.assertIsNone(year)
         self.assertLessEqual(len(keyword_query("很长的检索词" * 100).split()), 24)
+
+    def test_protects_domain_terms_embedded_in_phrases(self) -> None:
+        duty = keyword_query("民航法对管制员值勤与酒精影响的规定是什么？")
+        self.assertEqual(set(duty.split()), {"民航法", "管制员", "值勤", "酒精"})
+        self.assertIn("应急预案", keyword_query("空管规则要求管制单位如何建立应急预案？").split())
+        self.assertEqual(keyword_query("空中交通服务包括哪几类？"), "空中交通服务 包括")
+
+    def test_generic_matches_retry_without_changing_scope_and_do_not_support_answer(self) -> None:
+        kb = Mock()
+        kb.search.return_value = SearchResult(hits=[
+            Hit(evidence=LEAD, match=HitMatch(text_terms=["规定"])),
+        ])
+        question = "空管规则 规定 预案协调机制"
+        item = lookup_question(kb, SNAPSHOT, question, question, document_id="KGZ", version_id="KGZ-2022")
+        self.assertTrue(item.weak_matches)
+        draft = DraftAnswer(index=1, text="只有泛词上下文", evidence_ids=[LEAD.evidence_id])
+        self.assertEqual(answer_item(item, draft, False)[0], "insufficient")
+        request = ChatRequest(question=question, selected_model="test", snapshot_id=SNAPSHOT.snapshot_id,
+                              enable_followup=True)
+        result = choose_followup({"request": request, "retrieved": [item], "drafts": {1: draft}})
+        self.assertEqual(result["followup"].action, "search")
+        self.assertTrue(result["followup"].target.startswith("空管规则 "))
+        self.assertEqual(result["events"][0]["reason"], "weak_initial_lookup")
+
+    def test_exact_article_hits_with_empty_match_metadata_are_not_weak(self) -> None:
+        kb = Mock()
+        kb.search.return_value = SearchResult(hits=[Hit(evidence=LEAD, match=HitMatch())])
+        item = lookup_question(kb, SNAPSHOT, "民航法第31条", "民航法 第31条")
+        self.assertFalse(item.weak_matches)
+
+    def test_weak_followup_keeps_first_evidence_and_strong_followup_can_reuse_id(self) -> None:
+        weak_hit = Hit(evidence=LEAD, match=HitMatch(text_terms=["规定"]))
+        strong_hit = Hit(evidence=LEAD, match=HitMatch(text_terms=["预案"]))
+        for first, second in ((strong_hit, weak_hit), (weak_hit, strong_hit)):
+            with self.subTest(first=first.match.text_terms):
+                kb = Mock()
+                kb.get_snapshot.return_value = SNAPSHOT
+                kb.search.side_effect = [SearchResult(hits=[hit]) for hit in (first, second)]
+                kb.get_evidence_batch.return_value = EvidenceBatch(items=[LEAD], missing_ids=[])
+                kb.model_menu.return_value = ModelMenu(models=[
+                    {"id": "fixture", "label": "Structured fixture", "kind": "local", "status": "available"},
+                ])
+                kb.chat.side_effect = [
+                    ModelReply(actual_model="fixture", call_id="test", latency_ms=1,
+                               content=json.dumps({"answers": [answer]}, ensure_ascii=False))
+                    for answer in (
+                        {"index": 1, "text": "需核对", "evidence_ids": [], "followup_query": "空管规则 应急预案"},
+                        {"index": 1, "text": "测试支持结论", "evidence_ids": [LEAD.evidence_id]},
+                    )
+                ]
+                request = ChatRequest(question="空管规则 规定 预案协调机制", selected_model="fixture",
+                                      snapshot_id=SNAPSHOT.snapshot_id, enable_followup=True)
+                state = workflow.invoke({"request": request, "upstreams": kb})
+                item, = state["retrieved"]
+                self.assertEqual(list(item.candidates), [LEAD.evidence_id])
+                self.assertFalse(item.weak_matches)
+                self.assertEqual(state["session"]["followup_count"], 1)
+                recovered = first is weak_hit
+                self.assertEqual(kb.chat.call_count, 2 if recovered else 1)
+                self.assertEqual(state["session"]["answers"][0]["status"], "supported" if recovered else "insufficient")
 
     def test_missing_user_input_keeps_valid_reference_without_answering(self) -> None:
         item = RetrievedQuestion("缺条件的题", "测试", {LEAD.evidence_id: LEAD})
