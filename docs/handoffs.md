@@ -10,7 +10,7 @@
 | E | 5、6 → 7 | [启动阅读台](../README.md#运行引文阅读台)。用「问问题」从同一次会话核对所选模型、实际模型、查证过程及图谱连线原文 | 浏览器真实可跑。v2 上从 mock 切换到本机 Qwen2.5 0.5B 和 1.5B，两次真实模型都引用 `MHL-2025-262-001`。已验证关联连线回查和 Agent 断连提示。组内云端与实验室模型待各自入口验收 |
 | F | 5 → 7 | [同题对照及复跑命令](../services/agent/README.md#给-7-号的同题对照)。固定 v2 快照、模型、首查方案与 `top_k=3`，只切换补查开关 | 真实可跑。mock 与本地 Qwen2.5 1.5B 各实跑 6 次，三组覆盖直接作答、补查新增 `MHL-2025-034-001`、补查后仍缺证据。待 7 号独立复跑并记录结果 |
 | B | 6 → 7 | 桌面安装包、启动步骤和模拟会话 | 待交付及干净机试装 |
-| B | 4 → 5、6 | [模型网关、菜单状态与错误格式](../services/models/README.md)，[接口样例](../contracts/models.example.json)；`python -B -m atc_models serve` 后在 `127.0.0.1:8766` 调用 | 模拟可跑：`mock` 可用；云端与服务器模型待配置密钥和隧道后转为真实可跑 |
+| B | 4 → 5、6 | [模型网关、菜单状态与错误格式](../services/models/README.md)，[接口样例](../contracts/models.example.json)；`python -B -m atc_models serve` 后在 `127.0.0.1:8766` 调用 | `mock`、两个 14B 与 `qwen-plus` 真实可跑；`deepseek-chat` 未用真实密钥验证 |
 | D（联调） | 2 → 3、5、6、7 | [v2 知识库快照、证据清单和复跑命令](../database/snapshots/atc-role1-full-20261208-v2/README.md) | 真实可跑，待接收方复跑 |
 | D（短查询） | 2 → 5、6、7 | [短查询接口、10 条对照和证据回查演示](../database/examples/role1_v2/README.md) | 真实可跑，待接收方复跑 |
 | D（查询效率） | 2 → 5、6、7 | [固定快照的查询效率对照](../database/examples/role1_v2/README.md#同一快照的查询效率) | 真实可跑，待接收方复跑 |
@@ -116,4 +116,5 @@ python -B -m atc_models serve
 - vLLM 同时提供 `qwen3-14b`、`qwen3-14b-atc-sft`（v1.1）与 `qwen3-14b-atc-sft-v1.0`，网关菜单与密钥不变。在服务器上用 `/v1/models` 确认三者都已加载。4 号笔记本经隧道调用 `qwen3-14b-atc-sft` 成功，调用编号 `1c2c27eb462f`，耗时 5.0 秒，生成 41 个 token，日志中 `returned_upstream_model` 为 `qwen3-14b-atc-sft`。问“这架飞机属于重型机吗？”时，回答请用户补充机型参数，没有直接下结论。
 - **5 号**：继续按菜单 `id` 选择 `qwen3-14b-atc-sft`，现在得到的是 v1.1。
 - **7 号**：复核 12 条追问题的人工判断。如需同一服务对比两版，请求时 `model` 分别填 `qwen3-14b-atc-sft` 与 `qwen3-14b-atc-sft-v1.0`；`qwen3-14b-atc-sft-v1.0` 不在网关菜单中，要直接调用 vLLM 接口。
+- 云端 `qwen-plus`：4 号本机配置 `DASHSCOPE_API_KEY` 后调用成功，调用编号 `85a7440bcdb1`，耗时 16.1 秒，生成 712 个 token，日志中 `returned_upstream_model` 为 `qwen-plus`。`deepseek-chat` 尚未用真实密钥验证。云端密钥各自配置在本机，不经仓库传递。
 - 已知缺口：服务器网络盘 `/private` 今日列目录、打开文件严重卡顿，环境、模型与输出改放本地盘 `/root/atc`，容器重建后需按训练 README 恢复；`R3-0067` 仍直接作答；回答正误尚未按 3 号评分口径评分。
