@@ -56,6 +56,7 @@ def main() -> None:
         version = ask("新版民航法在文件版本中明确的生效日期是什么？", True)
         capped = ask(RELATED + "空管规则第5条及其关联条款分别有什么规定？", True)
         natural = ask("请查阅空管规则，指出哪条正文提到区域管制服务？")
+        long_topic = ask("我想弄清空管规则里的机场、进近和区域管制服务分别如何划分")
         exact_version = ask("请查询2022年修正版空管规则第６条", True)
         wrong_version = ask("空管规则2020年修正版第六条", True)
 
@@ -96,6 +97,7 @@ def main() -> None:
     assert len(capped["answers"]) == 2 and capped["followup_count"] == 1
     assert "KGZ-2022-006-001" in natural["answers"][0]["evidence_ids"]
     assert natural["events"][0]["query"] == "空管规则 区域管制服务"
+    assert "KGZ-2022-006-001" in long_topic["events"][0]["evidence_ids"]
     assert {"KGZ-2022"} == {entry["version"]["version_id"] for entry in exact_version["evidence"]}
     assert not wrong_version["evidence"] and wrong_version["followup_count"] == 0
     assert continued["answers"][0]["evidence_ids"] == ["MHL-2025-031-001"]
@@ -108,7 +110,8 @@ def main() -> None:
         for name, session in {
             "single-pass": first, "followup-off": disabled, "followup-on": enabled,
             "needs-input": clarification, "insufficient": missing, "version-followup": version,
-            "natural-query": natural, "explicit-version": exact_version, "missing-version": wrong_version,
+            "natural-query": natural, "long-topic-query": long_topic,
+            "explicit-version": exact_version, "missing-version": wrong_version,
             "ambiguous-article": ambiguous_in_context, "clarify-request": clarify_request, "clarify-result": continued,
         }.items():
             (args.output_dir / f"{name}.json").write_text(
