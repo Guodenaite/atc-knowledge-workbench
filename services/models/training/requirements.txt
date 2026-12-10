@@ -1,0 +1,7 @@
+# 训练与评测。torch 按机器的 CUDA 版本单独安装，例如：
+#   pip install torch --index-url https://download.pytorch.org/whl/cu128
+transformers>=4.56
+peft>=0.15
+accelerate>=1.6
+# 推理服务（建议装在单独的环境，避免与训练环境的 torch 版本冲突）：
+#   pip install vllm

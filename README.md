@@ -35,7 +35,26 @@
 
 ## 运行引文阅读台
 
-在仓库根目录运行 `node apps/desktop/preview.mjs`，打开终端显示的本机地址。首页按主题展示法规释读，点击结论下的“查看依据”可就地展开条款、版本和官方链接。法规节选来自团队联调快照 `atc-role1-full-20261208-v2` 第四至六条，随页面离线提供。塔台晨景为本项目生成的配图。
+在仓库根目录运行 `node apps/desktop/preview.mjs`，打开终端给出的地址。查法规按文件浏览 v2 快照的 49 条条款。要使用关键词和条号查询，在另一终端从仓库根目录运行：
+
+```powershell
+cd database
+python -B -m atc_kb serve --db snapshots/atc-role1-full-20261208-v2/catalog.sqlite3
+```
+
+### 首轮查证问答
+
+同时启动知识库（8765）和模型网关（8766，见下节），再从仓库根目录另开 PowerShell 启动 Agent：
+
+```powershell
+cd services/agent
+python -m pip install -r requirements.txt
+python -m uvicorn app:app --host 127.0.0.1 --port 8767
+```
+
+进入「问问题」，输入自由问题或点选问例，均会调用 Agent。默认优先选择 mock，可在「模型设置」切换到网关显示可用的模型。勾选「证据不足时补查一次」会允许一次定向补查。回答区显示所选模型、实际模型和补查次数。展开「查证过程」可核对调用编号，展开「证据图谱」可点开连线的原文。mock 返回可核对的候选原文，结论待真实模型验证。
+
+默认使用 v2 快照。预览服务器的 `ATC_KB_URL`、`ATC_MODELS_URL`、`ATC_AGENT_URL` 分别配置知识库、网关、Agent 的服务地址。切换快照时设置 `ATC_SNAPSHOT_ID`，并确保知识库服务和仓库中的 `database/snapshots/<快照 ID>/source-bundle.json` 均包含该快照。
 
 ### 联调 4 号模型网关
 
@@ -47,6 +66,6 @@ python -m pip install .
 python -B -m atc_models serve
 ```
 
-打开页面右上角“联调会话”。菜单从本机 `127.0.0.1:8766/v1/models` 读取，优先选中可用的 mock。点击“发送测试消息”会向 `POST /v1/chat` 提交本次所选模型和消息。显示的实际模型、耗时与调用编号来自网关。凭编号可在 `~/.atc-workbench/logs/model-calls.jsonl` 对照调用。缺密钥或不可达的选项显示原因。网关启动或配置变更后点击“刷新”。
+点击页面右上角的模型设置图标。菜单从本机 `127.0.0.1:8766/v1/models` 读取，优先选中可用的 mock。点击“发送测试消息”会向 `POST /v1/chat` 提交本次所选模型和消息。展开“调用详情”可查看网关返回的实际模型、耗时与调用编号。凭编号可在 `~/.atc-workbench/logs/model-calls.jsonl` 对照调用。缺密钥或不可达的选项显示原因。网关启动或配置变更后点击“刷新”。
 
-“离线证据示例”展示模拟证据和缺口处理，独立于网关响应。按 Esc 回到阅读页。
+“查看演示会话”展示模拟证据和缺口处理，独立于网关响应。按 Esc 回到阅读页。

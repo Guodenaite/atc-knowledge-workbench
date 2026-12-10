@@ -3,7 +3,7 @@
 
 用法（在 data/samples/ 目录）：
     python -X utf8 -B tools/validate_samples.py
-    python -X utf8 -B tools/validate_samples.py data/atc-sft-v1.0.jsonl
+    python -X utf8 -B tools/validate_samples.py data/atc-sft-v1.1.jsonl
 
 检查：字段、编号唯一、证据存在、状态与证据一致、配对完整、分组划分、
 重复题、题型覆盖、证据覆盖。有错误时退出码为 1，并写出 reports/qc-report.md。
@@ -38,8 +38,18 @@ def norm(text):
     return re.sub(r"[\s，。、；：？！“”‘’（）()《》·,.;:?!\-]+", "", text)
 
 
+def default_dataset():
+    manifest = ROOT / "data" / "manifest.json"
+    if manifest.exists():
+        version = json.loads(manifest.read_text(encoding="utf-8")).get("dataset_version")
+        candidate = ROOT / "data" / f"{version}.jsonl"
+        if version and candidate.exists():
+            return candidate
+    return sorted((ROOT / "data").glob("atc-sft-v*.jsonl"))[-1]
+
+
 def main():
-    path = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "data" / "atc-sft-v1.0.jsonl"
+    path = Path(sys.argv[1]) if len(sys.argv) > 1 else default_dataset()
     bundle = json.loads(BUNDLE.read_text(encoding="utf-8"))
     evidence = {e["evidence_id"] for e in bundle["evidence"]}
     clauses = {c["clause_id"]: c for c in bundle["clauses"]}

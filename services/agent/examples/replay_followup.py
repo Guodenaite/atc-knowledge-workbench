@@ -1,0 +1,91 @@
+"""Compare the two Agent modes against the v2 snapshot and the mock gateway."""
+
+import argparse
+import json
+from pathlib import Path
+
+import httpx
+
+
+SNAPSHOT = "atc-role1-full-20261208-v2"
+RELATED = "民航法第31条及其关联条款分别有什么规定？"
+RELATED_EVIDENCE = "MHL-2025-034-001"
+
+
+def check_session(session: dict) -> None:
+    evidence_ids = {record["evidence_id"] for record in session["evidence"]}
+    nodes = {node["id"] for node in session["graph"]["nodes"]}
+    assert session["snapshot_id"] == SNAPSHOT
+    assert session["source"] == session["actual_model"] == "mock"
+    for row in session["answers"] + session["events"] + session["graph"]["edges"]:
+        assert set(row["evidence_ids"]) <= evidence_ids
+    for edge in session["graph"]["edges"]:
+        assert {edge["from"], edge["to"]} <= nodes
+        assert edge["status"] != "confirmed" or edge["evidence_ids"]
+    events = [event["type"] for event in session["events"]]
+    assert events.count("follow_up") == session["followup_count"] <= 1
+    if any(event["type"] == "search" and event["evidence_ids"] for event in session["events"]):
+        assert events.index("verify_evidence") < events.index("model_call")
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--agent-url", default="http://127.0.0.1:8767")
+    parser.add_argument("--output-dir", type=Path)
+    args = parser.parse_args()
+
+    with httpx.Client(trust_env=False, timeout=25) as client:
+        def ask(question: str, enable: bool = False) -> dict:
+            response = client.post(args.agent_url.rstrip("/") + "/v1/agent/chat", json={
+                "question": question, "selected_model": "mock",
+                "snapshot_id": SNAPSHOT, "enable_followup": enable,
+            })
+            response.raise_for_status()
+            session = response.json()
+            check_session(session)
+            return session
+
+        first = ask("空管规则如何划分空中交通管制服务？")
+        disabled = ask(RELATED)
+        enabled = ask(RELATED, True)
+        clarification = ask("这个机场是运输机场还是通用机场？", True)
+        ambiguous = ask("第31条？", True)
+        missing = ask("火星种了多少红色土豆？", True)
+        version = ask("新版民航法在文件版本中明确的生效日期是什么？", True)
+        capped = ask(RELATED + "空管规则第5条及其关联条款分别有什么规定？", True)
+
+    assert first["followup_count"] == disabled["followup_count"] == 0
+    assert disabled["content_sha256"] == enabled["content_sha256"]
+    assert disabled["answers"][0]["status"] == "insufficient"
+    assert RELATED_EVIDENCE not in disabled["answers"][0]["evidence_ids"]
+    assert enabled["followup_count"] == 1
+    assert RELATED_EVIDENCE in enabled["answers"][0]["evidence_ids"]
+    assert any(edge["relation"] == "主题关联" and RELATED_EVIDENCE in edge["evidence_ids"]
+               for edge in enabled["graph"]["edges"])
+    assert clarification["answers"][0]["status"] == ambiguous["answers"][0]["status"] == "needs_input"
+    assert clarification["followup_count"] == ambiguous["followup_count"] == missing["followup_count"] == 0
+    assert missing["answers"][0]["status"] == "insufficient"
+    assert version["followup_count"] == 1
+    assert "MHL-2025-262-001" in version["answers"][0]["evidence_ids"]
+    assert len(capped["answers"]) == 2 and capped["followup_count"] == 1
+
+    if args.output_dir:
+        args.output_dir.mkdir(parents=True, exist_ok=True)
+        for name, session in {
+            "single-pass": first, "followup-off": disabled, "followup-on": enabled,
+            "needs-input": clarification, "insufficient": missing, "version-followup": version,
+        }.items():
+            (args.output_dir / f"{name}.json").write_text(
+                json.dumps(session, ensure_ascii=False, indent=2) + "\n", encoding="utf-8",
+            )
+
+    print(json.dumps({
+        "snapshot_id": SNAPSHOT, "model": "mock", "followup_off": disabled["followup_count"],
+        "followup_on": enabled["followup_count"], "new_evidence": RELATED_EVIDENCE,
+        "version_followup": version["followup_count"], "needs_input": clarification["answers"][0]["status"],
+        "insufficient": missing["answers"][0]["status"], "capped_two_questions": capped["followup_count"],
+    }, ensure_ascii=False, indent=2))
+
+
+if __name__ == "__main__":
+    main()
