@@ -22,11 +22,14 @@ class ModelSpec(ContractModel):
     api_key_env: str | None = None
     timeout_seconds: Annotated[float, Field(gt=0, le=600)] = 120
     extra_body: dict[str, Any] = {}
+    web_search: Literal["dashscope", "deepseek"] | None = None
 
     @model_validator(mode="after")
     def require_endpoint(self) -> "ModelSpec":
         if self.provider == "openai_compatible" and not (self.base_url and self.model):
             raise ValueError("openai_compatible models need base_url and model")
+        if self.web_search and (self.kind != "cloud" or self.provider != "openai_compatible"):
+            raise ValueError("web_search requires a cloud model")
         return self
 
 

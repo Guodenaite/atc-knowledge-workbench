@@ -1,0 +1,40 @@
+{
+  "tested_commit": "41e0bd07b64949739759988c3fefeb23b4251a2a",
+  "baseline_commit": "6fc6a4f",
+  "snapshot": "atc-role1-full-20261208-v2",
+  "baseline_dual_hits": {
+    "text": 0,
+    "structured": 0
+  },
+  "dual_hit": 1,
+  "dual_total": 50,
+  "dual_empty_hits": 48,
+  "passed": 0,
+  "total": 53,
+  "per_suite": {
+    "dual": {
+      "total": 25,
+      "passed": 0
+    },
+    "limited": {
+      "total": 25,
+      "passed": 0
+    },
+    "clarification": {
+      "total": 3,
+      "passed": 0
+    }
+  },
+  "baseline_overall_pass": null,
+  "main_pass_role5_fail": null,
+  "baseline_overall_reason": "6fc6a4f 无 Agent 会话接口，历史基线仅有子问检索命中数据。",
+  "limited_missing_status_counts": {
+    "insufficient": 25
+  },
+  "limited_missing_needs_input": 0,
+  "gateway_calls": 53,
+  "gateway_ok": 53,
+  "model": "qwen-plus",
+  "followup_count": 0,
+  "retries": 0
+}
